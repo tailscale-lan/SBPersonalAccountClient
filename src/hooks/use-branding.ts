@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { setTimeZone } from "virtual:sb-i18n"
 import { api } from "@/api/client"
 import {
   FAVICON_URL_OVERRIDE,
@@ -19,12 +20,15 @@ export interface StoreBranding {
   theme?: Record<string, unknown>
   settings?: Record<string, unknown>
   currency: string
+  timezone?: string | null
   version?: string
   registration_enabled?: boolean
   support_link?: string
   telegram_channel?: string
   telegram_chat?: string
   discord_link?: string
+  topup_presets: number[]
+  topup_default: number
 }
 
 export const DEFAULT_BRANDING: StoreBranding = {
@@ -35,9 +39,22 @@ export const DEFAULT_BRANDING: StoreBranding = {
   mascot_not_found_url: "/unvi/mascot/NotFoundMascotUNVI.webp",
   catalog_banner_url: null,
   login_notice: null,
-  currency: "RUB",
+  currency: "CNY",
   registration_enabled: true,
   support_link: "https://t.me/support",
+  topup_presets: [10, 20, 50, 100, 200, 500],
+  topup_default: 100,
+}
+
+// 后台“个人中心”设置里的充值快捷金额（逗号分隔）；没填或都无效时用默认值。
+function parseAmounts(raw: unknown): number[] {
+  if (typeof raw !== "string" && typeof raw !== "number") return []
+  const out: number[] = []
+  for (const part of String(raw).split(/[,，\s]+/)) {
+    const n = Number(part)
+    if (Number.isFinite(n) && n > 0 && !out.includes(n)) out.push(n)
+  }
+  return out
 }
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -69,6 +86,7 @@ interface BrandingApiResponse {
   theme?: Record<string, unknown>
   settings?: Record<string, unknown>
   currency?: string
+  timezone?: string | null
   version?: string
   registration_enabled?: boolean
 }
@@ -99,6 +117,7 @@ export function useBranding() {
           theme: res.theme || {},
           settings: s,
           currency: res.currency || DEFAULT_BRANDING.currency,
+          timezone: res.timezone ?? null,
           version: res.version,
           registration_enabled:
             res.registration_enabled !== undefined
@@ -119,6 +138,10 @@ export function useBranding() {
             typeof s.discord_link === "string" && s.discord_link.trim()
               ? s.discord_link.trim()
               : undefined,
+          topup_presets: parseAmounts(s.topup_presets).length
+            ? parseAmounts(s.topup_presets)
+            : DEFAULT_BRANDING.topup_presets,
+          topup_default: parseAmounts(s.topup_default)[0] ?? DEFAULT_BRANDING.topup_default,
         }
       } catch {
         return DEFAULT_BRANDING
@@ -128,6 +151,10 @@ export function useBranding() {
   })
 
   const branding = data || DEFAULT_BRANDING
+
+  useEffect(() => {
+    if (branding.timezone) setTimeZone(branding.timezone)
+  }, [branding.timezone])
 
   useEffect(() => {
     if (SITE_TITLE_OVERRIDE) {
