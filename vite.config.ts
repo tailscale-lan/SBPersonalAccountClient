@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
 import path from "path"
+import sbI18n from "./vendor/sbuiSDK/i18n/vite.mjs"
 
 function brandingHtmlPlugin(env: Record<string, string>): Plugin {
   const title = (env.VITE_SITE_TITLE || "").trim()
@@ -41,7 +42,7 @@ export default defineConfig(({ mode }) => {
   const mediaTarget = env.VITE_DEV_MEDIA_TARGET || "http://127.0.0.1:8001"
 
   return {
-    plugins: [react(), brandingHtmlPlugin(env)],
+    plugins: [sbI18n({ catalogs: { "zh-CN": "locales/zh-CN.json", en: "locales/en.json" } }), react(), brandingHtmlPlugin(env)],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
