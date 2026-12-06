@@ -10,6 +10,14 @@ import { Camera, Copy, Check, Sparkles, Wallet } from "lucide-react";
 import clsx from "clsx";
 import styles from "./BentoStats.module.scss";
 
+// API 返回的系统角色键保持原样，这里换成显示名称。
+const ROLE_LABELS: Record<string, string> = {
+  guest: "Гость",
+  banned: "Заблокирован",
+  admin: "Администратор",
+  owner: "Владелец",
+};
+
 export interface BentoStatsProps {
   user: UserProfile;
   currency: string;
@@ -120,7 +128,7 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
               <span className={styles.loginText}>@{user.login}</span>
               {user.role && user.role !== "user" && (
                 <Badge variant="accent" size="sm">
-                  {user.role}
+                  {ROLE_LABELS[user.role] ?? user.role}
                 </Badge>
               )}
             </div>
