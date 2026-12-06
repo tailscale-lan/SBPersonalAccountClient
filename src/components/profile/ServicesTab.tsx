@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/Input/Input";
 import { Modal } from "@/components/ui/Modal/Modal";
 import { Pagination } from "@/components/ui/Pagination/Pagination";
 import { MarkdownContent } from "@/components/common/MarkdownContent";
+import { SubscriptionPanel } from "@/components/profile/SubscriptionPanel";
 import { Skeleton } from "@/components/motion";
 import {
   SbuiManifestView,
@@ -614,7 +615,9 @@ export const ServicesTab: React.FC = () => {
       svc,
       catalogManifest
     );
-    const secretVal = hideKey ? null : extractSecretValue(svc, Boolean(viewSchema));
+    // 订阅（链接、流量、二维码）由单独的模块渲染，不走密钥字段。
+    const isSubscription = svc.product_kind === "subscription";
+    const secretVal = hideKey || isSubscription ? null : extractSecretValue(svc, Boolean(viewSchema));
     const instruction = extractInstruction(svc);
     const orderChips = extractOrderChips(svc);
     const isRevealed = Boolean(revealedIds[svc.id]);
@@ -628,9 +631,10 @@ export const ServicesTab: React.FC = () => {
     }
     const title = resolveServiceTitle(svc);
     const actionsList = Array.isArray(svc.actions) ? (svc.actions as string[]) : [];
-    const canRenew = !isKeyDelivery && svc.status === "active" && (actionsList.includes("renew") || Boolean(svc.expires_at));
-    const canFreeze = !isKeyDelivery && svc.status === "active" && actionsList.includes("freeze") && Boolean(svc.expires_at);
-    const canUnfreeze = !isKeyDelivery && svc.status === "frozen" && (actionsList.includes("unfreeze") || actionsList.includes("freeze"));
+    const renewableStatus = svc.status === "active" || (isSubscription && svc.status === "expired");
+    const canRenew = !isKeyDelivery && renewableStatus && (actionsList.includes("renew") || Boolean(svc.expires_at));
+    const canFreeze = !isKeyDelivery && !isSubscription && svc.status === "active" && actionsList.includes("freeze") && Boolean(svc.expires_at);
+    const canUnfreeze = !isKeyDelivery && !isSubscription && svc.status === "frozen" && (actionsList.includes("unfreeze") || actionsList.includes("freeze"));
     const catSettings = (catalogSvc?.settings as Record<string, unknown> | undefined) || {};
     const allowAutoRenew = Boolean(
       svc.allow_auto_renew ?? catSettings.allow_auto_renew ?? svc.auto_renew
@@ -687,6 +691,13 @@ export const ServicesTab: React.FC = () => {
               </span>
             ))}
           </div>
+        )}
+
+        {isSubscription && svc.status !== "pending" && svc.status !== "failed" && (
+          <SubscriptionPanel
+            usvcId={svc.id}
+            onOpenInstruction={(markdown) => setActiveInstrSvc({ ...svc, instruction_md: markdown })}
+          />
         )}
 
         {secretVal && (
