@@ -499,7 +499,7 @@ export const ClientSchemaNode: React.FC<{
     case "key":
     case "secret": {
       const nodeProps = ((node as unknown as Record<string, unknown>).props as Record<string, unknown> | undefined) || {};
-      const val = node.value ?? node.content ?? (nodeProps.value as string | undefined) ?? (nodeProps.content as string | undefined) ?? "";
+      const val = node.value ?? (node as CopyFieldNode).content ?? (nodeProps.value as string | undefined) ?? (nodeProps.content as string | undefined) ?? "";
       const lbl = node.label ?? (nodeProps.label as string | undefined);
       return (
         <CopyFieldWidget

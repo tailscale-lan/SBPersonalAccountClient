@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { Header } from "./Header/Header"
+import { LocaleSwitch } from "@/components/common/LocaleSwitch"
 import { TopUpModal } from "@/components/modals/TopUpModal"
 import { PromoModal } from "@/components/modals/PromoModal"
 import { PageTransition } from "@/components/motion/PageTransition"
@@ -91,6 +92,7 @@ export const AppLayout: React.FC = () => {
               </span>
             </div>
             <div className={styles.footerLinks}>
+              <LocaleSwitch className={styles.supportLink} />
               {branding.telegram_channel && (
                 <a
                   href={branding.telegram_channel}

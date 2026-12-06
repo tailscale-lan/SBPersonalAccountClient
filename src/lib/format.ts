@@ -5,7 +5,11 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   UAH: "₴",
   KZT: "₸",
   GBP: "£",
+  CNY: "¥",
 };
+
+// 符号写在金额前且总带两位小数的货币：¥39.90、$5.00。
+const PREFIX_SYMBOL_CURRENCIES = new Set(["CNY", "USD", "GBP"]);
 
 export function getCurrencySymbol(currency = "RUB"): string {
   const code = currency.toUpperCase();
@@ -20,6 +24,14 @@ export function formatCurrency(
   const num = Number(value ?? 0);
   const safe = Number.isFinite(num) ? num : 0;
   const symbol = getCurrencySymbol(currency);
+
+  if (PREFIX_SYMBOL_CURRENCIES.has(currency.toUpperCase())) {
+    const fixed = Math.abs(safe).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${safe < 0 ? "-" : ""}${symbol}${fixed}`;
+  }
 
   const frac =
     typeof decimals === "number"

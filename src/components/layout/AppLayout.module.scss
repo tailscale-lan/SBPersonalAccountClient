@@ -120,6 +120,10 @@
 }
 
 .supportLink {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
   padding: 6px 11px;
   border-radius: $radius-full;
   color: var(--color-text-secondary);
