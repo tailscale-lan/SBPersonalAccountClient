@@ -14,6 +14,7 @@ export interface UserProfile {
   id: number
   login: string
   email: string | null
+  is_verified?: boolean
   role: string | null
   balance: number
   bonus_balance: number
@@ -190,6 +191,7 @@ export interface UserReferral {
   login: string
   created_at: string
   avatar_url?: string | null
+  email_masked?: string | null
 }
 
 export interface CatalogService {

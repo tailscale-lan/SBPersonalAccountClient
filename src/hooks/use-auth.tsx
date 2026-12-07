@@ -16,13 +16,22 @@ import {
 } from "@/api/client"
 import { resolveAssetUrl } from "@/config/env"
 import type { UserProfile } from "@/api/types"
+import { setVerifyPrompt } from "@/lib/user"
+import type { PluginFields } from "@/plugins/form-widgets"
 
 interface AuthContextValue {
   user: UserProfile | null
   isLoading: boolean
   isAuthenticated: boolean
-  login: (login: string, password: string, totp?: string) => Promise<UserProfile | null>
-  register: (login: string, email: string, password: string) => Promise<UserProfile | null>
+  // pluginFields：表单里插件小组件（如人机验证）给出的字段。
+  login: (login: string, password: string, totp?: string, pluginFields?: PluginFields) => Promise<UserProfile | null>
+  // login 为 null 时由后端按邮箱生成。
+  register: (
+    login: string | null,
+    email: string,
+    password: string,
+    pluginFields?: PluginFields
+  ) => Promise<UserProfile | null>
   requestGuestClaim: (email: string) => Promise<{ claim_token: string; ttl_seconds: number }>
   claimGuestAccount: (claim_token: string, code: string, password: string) => Promise<UserProfile | null>
   logout: () => Promise<void>
@@ -128,23 +137,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isLoading,
       isAuthenticated: Boolean(user),
-      async login(login: string, password: string, totp?: string) {
-        await api.post("/auth/login", { login, password, totp })
+      async login(login: string, password: string, totp?: string, pluginFields?: PluginFields) {
+        await api.post("/auth/login", { login, password, totp, plugin_fields: pluginFields })
         return await refreshUser()
       },
-      async register(login: string, email: string, password: string) {
+      async register(login: string | null, email: string, password: string, pluginFields?: PluginFields) {
         let ref_code: string | undefined
         try {
           ref_code = localStorage.getItem("sb_ref_code") || undefined
         } catch {
           ref_code = undefined
         }
-        await api.post("/auth/register", {
-          login,
+        const res = await api.post<{ verification_sent?: boolean | null }>("/auth/register", {
+          login: login ?? undefined,
           email,
           password,
           ref_code,
+          plugin_fields: pluginFields,
         })
+        // 必须在 refreshUser 之前记下：拿到用户后 GuestRoute 会立刻跳到个人中心。
+        if (res?.verification_sent === true) setVerifyPrompt(true)
         return await refreshUser()
       },
       async requestGuestClaim(email: string) {

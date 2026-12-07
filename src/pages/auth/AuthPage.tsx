@@ -33,6 +33,8 @@ import {
 } from "lucide-react";
 import styles from "./AuthPage.module.scss";
 import { LocaleSwitch } from "@/components/common/LocaleSwitch";
+import { EmailField } from "@/components/auth/EmailField";
+import { usePluginForm } from "@/plugins/form-widgets";
 
 export interface AuthPageProps {
   initialMode?: "login" | "register" | "claim" | "reset";
@@ -75,8 +77,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   const [mascotFailed, setMascotFailed] = useState(false);
 
   const { login, register, claimGuestAccount } = useAuth();
+  const loginPluginForm = usePluginForm("login");
+  const registerPluginForm = usePluginForm("register");
+  const pluginForm = mode === "register" ? registerPluginForm : loginPluginForm;
+  const pluginFormShown = (mode === "login" || mode === "register") && !oauth2faToken;
   const { branding } = useBranding();
   const isRegistrationAllowed = branding.registration_enabled !== false;
+  // 邮箱注册模式：不展示登录名，用邮箱注册和登录。
+  const emailMode = branding.email_required;
 
   if (!isRegistrationAllowed && mode === "register") {
     setMode("login");
@@ -228,8 +236,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       return;
     }
 
-    if (!loginValue.trim()) {
-      toast.error("Введите логин");
+    if (!loginValue.trim() && !(emailMode && mode === "register")) {
+      toast.error(emailMode ? "Введите email" : "Введите логин");
       return;
     }
     if (!passwordValue) {
@@ -240,7 +248,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       toast.error("Регистрация новых пользователей отключена");
       return;
     }
-    if (mode === "register" && !emailValue.trim()) {
+    if (mode === "register" && !emailValue.split("@")[0].trim()) {
       toast.error("Введите Email для регистрации");
       return;
     }
@@ -260,15 +268,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       }
 
       if (mode === "login") {
-        await login(loginValue.trim(), passwordValue, totpValue.trim() || undefined);
+        await login(loginValue.trim(), passwordValue, totpValue.trim() || undefined, pluginForm.pluginFields);
         toast.success("Вход выполнен успешно!");
         navigate(returnUrl, { replace: true });
       } else {
-        await register(loginValue.trim(), emailValue.trim(), passwordValue);
+        await register(
+          emailMode ? null : loginValue.trim(),
+          emailValue.trim(),
+          passwordValue,
+          pluginForm.pluginFields
+        );
         toast.success("Регистрация успешна!");
         navigate("/profile", { replace: true });
       }
     } catch (err) {
+      // 插件字段（如人机验证答案）只能用一次，失败后重新生成。
+      if (pluginFormShown) pluginForm.afterSubmit(err);
       // 4.1: Handle 400 TOTP_REQUIRED & 401 "totp required" / "invalid totp"
       if (
         err instanceof ApiError &&
@@ -291,7 +306,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             : "Ошибка входа в систему";
       const msg =
         rawMsg === "invalid login or password"
-          ? "Неверный логин или пароль"
+          ? emailMode
+            ? "Неверный email или пароль"
+            : "Неверный логин или пароль"
           : rawMsg;
       toast.error(msg);
     } finally {
@@ -580,16 +597,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                   </motion.div>
                 ) : (
                   <>
-                    <Input
-                      label="Логин"
-                      type="text"
-                      value={loginValue}
-                      onChange={(e) => setLoginValue(e.target.value)}
-                      placeholder="Ваш логин"
-                      leftIcon={<User size={17} />}
-                      autoComplete="username"
-                      required
-                    />
+                    {!(emailMode && mode === "register") && (
+                      <Input
+                        label={emailMode ? "Электронная почта" : "Логин"}
+                        type={emailMode ? "email" : "text"}
+                        value={loginValue}
+                        onChange={(e) => setLoginValue(e.target.value)}
+                        placeholder={emailMode ? "name@example.com" : "Ваш логин"}
+                        leftIcon={emailMode ? <Mail size={17} /> : <User size={17} />}
+                        autoComplete="username"
+                        required
+                      />
+                    )}
 
                     <AnimatePresence initial={false}>
                       {mode === "register" && (
@@ -601,15 +620,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                           style={{ overflow: "hidden" }}
                         >
-                          <Input
+                          <EmailField
                             label="Электронная почта"
-                            type="email"
                             value={emailValue}
-                            onChange={(e) => setEmailValue(e.target.value)}
-                            placeholder="name@example.com"
-                            leftIcon={<Mail size={17} />}
-                            autoComplete="email"
-                            required
+                            onChange={setEmailValue}
+                            domains={branding.email_domains}
                           />
                         </motion.div>
                       )}
@@ -639,6 +654,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                 )}
               </>
             )}
+
+            {pluginFormShown && pluginForm.node}
 
             {mode === "login" && !requiresTotp && (
               <div className={styles.formExtra}>
@@ -715,6 +732,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               variant="gradient"
               size="lg"
               loading={submitting}
+              disabled={pluginFormShown && !pluginForm.ready}
               className={styles.submitBtn}
               icon={mode === "reset" ? <RotateCcw size={17} /> : <ArrowRight size={18} />}
               iconPosition="right"

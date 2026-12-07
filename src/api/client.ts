@@ -17,12 +17,15 @@ export function purgeLegacyAuthStorage(): void {
 export class ApiError extends Error {
   status: number
   detail: string
+  /** 拒绝请求的插件（响应头 X-Guard-Plugin），见 src/plugins/widgets.ts。 */
+  guard: string | null
 
-  constructor(status: number, detail: string) {
+  constructor(status: number, detail: string, guard: string | null = null) {
     super(detail)
     this.name = "ApiError"
     this.status = status
     this.detail = detail
+    this.guard = guard
   }
 }
 
@@ -149,7 +152,7 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
     } catch {
       // Body is not JSON
     }
-    throw new ApiError(res.status, detail)
+    throw new ApiError(res.status, detail, res.headers.get("X-Guard-Plugin") || null)
   }
 
   if (res.status === 204) {

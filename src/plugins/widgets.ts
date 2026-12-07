@@ -18,6 +18,10 @@ import { buildMediaUrl } from "@/config/env"
  *
  * `ctx` 里除了 `api` 和 `locale`，还有 `toast(text)` 显示提示，`formatDateTime(value)`
  * 按站点设置的时区和统一格式显示时间。
+ *
+ * 表单小组件（manifest 的 `client_embed.slots` 里声明了 register、login、checkout）见
+ * `form-widgets.tsx`：`prepareForm(ctx)`、`formSlot(slot, state)`，元素通过
+ * `sb-plugin-fields` 事件把字段交给表单。
  */
 export interface PluginWidgetAction {
   key: string
@@ -34,8 +38,19 @@ export interface PluginWidgetContext {
   formatDateTime: (value: Date | string | number) => string
 }
 
+export type PluginFormSlot = "register" | "login" | "checkout"
+
+export interface PluginFormState {
+  /** 免登录下单。 */
+  guest?: boolean
+  /** 上次提交被这个插件拒绝了（响应头 X-Guard-Plugin）。 */
+  rejected?: boolean
+}
+
 export interface PluginWidgetClass extends CustomElementConstructor {
   prepare?: (services: UserService[], ctx: PluginWidgetContext) => Promise<void>
+  prepareForm?: (ctx: PluginWidgetContext) => Promise<void>
+  formSlot?: (slot: PluginFormSlot, state: PluginFormState) => boolean
   serviceActions?: (service: UserService) => PluginWidgetAction[]
   open?: (key: string, service: UserService) => void
   inline?: (service: UserService) => boolean
@@ -47,14 +62,14 @@ export interface PluginWidget {
   cls: PluginWidgetClass
 }
 
-const ctx: PluginWidgetContext = {
+export const widgetContext: PluginWidgetContext = {
   api,
   locale: getLocale(),
   toast: (text) => toast(text),
   formatDateTime: (value) => formatDateTime(value),
 }
 
-async function loadWidget(slug: string, script: string, element: string): Promise<PluginWidget | null> {
+export async function loadWidget(slug: string, script: string, element: string): Promise<PluginWidget | null> {
   try {
     await import(/* @vite-ignore */ buildMediaUrl(script))
     const cls = (await customElements.whenDefined(element)) as PluginWidgetClass
@@ -85,7 +100,7 @@ export function usePluginWidgets(services: UserService[]): PluginWidget[] {
     let cancelled = false
     void Promise.all(
       widgets.map((w) =>
-        w.cls.prepare?.(services, ctx).catch((err: unknown) => console.error(`plugin widget ${w.slug}`, err)),
+        w.cls.prepare?.(services, widgetContext).catch((err: unknown) => console.error(`plugin widget ${w.slug}`, err)),
       ),
     ).then(() => {
       if (!cancelled) setVersion((v) => v + 1)
