@@ -53,6 +53,7 @@ import {
   Settings2,
   Terminal,
 } from "lucide-react";
+import { dataText } from "@/lib/data-text";
 import styles from "./ServicesTab.module.scss";
 
 const PAGE_SIZE = 6;
@@ -556,7 +557,7 @@ export const ServicesTab: React.FC = () => {
       });
       return;
     }
-    void handleServiceAction(svc.id, actionDef.key, undefined, actionDef.label);
+    void handleServiceAction(svc.id, actionDef.key, undefined, dataText(actionDef.label));
   };
 
   const handleSendActionChallenge = async () => {
@@ -803,7 +804,7 @@ export const ServicesTab: React.FC = () => {
                         }}
                       >
                         <Terminal size={14} />
-                        <span>{ca.label}</span>
+                        <span>{dataText(ca.label)}</span>
                       </button>
                     ))}
                   </div>
@@ -1177,7 +1178,7 @@ export const ServicesTab: React.FC = () => {
       <Modal
         isOpen={Boolean(pendingCustomModal)}
         onClose={() => setPendingCustomModal(null)}
-        title={pendingCustomModal?.actionDef.label || "Подтверждение действия"}
+        title={dataText(pendingCustomModal?.actionDef.label) || "Подтверждение действия"}
         subtitle={pendingCustomModal ? `Заказ #${pendingCustomModal.svc.id}` : undefined}
         maxWidth={440}
       >
@@ -1185,7 +1186,7 @@ export const ServicesTab: React.FC = () => {
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {pendingCustomModal.actionDef.confirm_text && (
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, opacity: 0.9 }}>
-                {pendingCustomModal.actionDef.confirm_text}
+                {dataText(pendingCustomModal.actionDef.confirm_text)}
               </p>
             )}
 
@@ -1338,7 +1339,7 @@ export const ServicesTab: React.FC = () => {
                       pendingCustomModal.svc.id,
                       pendingCustomModal.actionDef.key,
                       pendingCustomModal.verifyCode.trim() || undefined,
-                      pendingCustomModal.actionDef.label
+                      dataText(pendingCustomModal.actionDef.label)
                     )
                   }
                 >
