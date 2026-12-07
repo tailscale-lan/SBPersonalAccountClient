@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@unvislate/sbui-sdk/components/dialog";
 import type { UserService } from "@/api/types";
+import { dataText } from "@/lib/data-text";
 import { formatDate } from "@/lib/format";
 import {
   ClientSchemaNode,
@@ -50,9 +51,10 @@ function interpolateNode(
     "title",
     "description",
   ];
+  // 预置清单里的文字只存俄语原文，先按界面语言翻译再填变量。
   for (const key of templateKeys) {
     if (typeof clone[key] === "string") {
-      clone[key] = interpolateString(clone[key] as string, ctx);
+      clone[key] = interpolateString(dataText(clone[key] as string), ctx);
     }
   }
   if (clone.props && typeof clone.props === "object" && !Array.isArray(clone.props)) {
@@ -139,7 +141,7 @@ export function extractServiceViewSchema(
 
   const triggerLabel =
     (typeof pub.view_trigger_label === "string" && pub.view_trigger_label) ||
-    catalogManifest?.view_trigger_label ||
+    dataText(catalogManifest?.view_trigger_label) ||
     "Открыть доступ";
 
   const hideKey = Boolean(pub.hide_key ?? catalogManifest?.hide_key);
