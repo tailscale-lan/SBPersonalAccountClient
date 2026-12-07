@@ -16,7 +16,8 @@ import { buildMediaUrl } from "@/config/env"
  * - `open(key, service)`：点击菜单项，插件自己打开对话框；
  * - `inline(service)`：返回 true 时在服务卡片里渲染该元素，元素的 `service` 属性是订单。
  *
- * `ctx` 里除了 `api` 和 `locale`，还有 `toast(text)` 显示提示。
+ * `ctx` 里除了 `api` 和 `locale`，还有 `toast(text)` 显示提示；订单有订阅链接时，
+ * `showSubscriptionQr(service)` 打开订阅二维码（服务列表未挂载时为空）。
  */
 export interface PluginWidgetAction {
   key: string
@@ -30,6 +31,7 @@ export interface PluginWidgetContext {
   api: typeof api
   locale: string
   toast: (text: string) => void
+  showSubscriptionQr?: (service: UserService) => void
 }
 
 export interface PluginWidgetClass extends CustomElementConstructor {
@@ -46,6 +48,11 @@ export interface PluginWidget {
 }
 
 const ctx: PluginWidgetContext = { api, locale: getLocale(), toast: (text) => toast(text) }
+
+/** 服务列表挂载时登记打开订阅二维码的方法，卸载时传 undefined。 */
+export function setSubscriptionQrHandler(handler: ((service: UserService) => void) | undefined): void {
+  ctx.showSubscriptionQr = handler
+}
 
 async function loadWidget(slug: string, script: string, element: string): Promise<PluginWidget | null> {
   try {

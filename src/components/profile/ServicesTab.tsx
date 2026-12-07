@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/Input/Input";
 import { Modal } from "@/components/ui/Modal/Modal";
 import { Pagination } from "@/components/ui/Pagination/Pagination";
 import { MarkdownContent } from "@/components/common/MarkdownContent";
-import { usePluginWidgets } from "@/plugins/widgets";
+import { setSubscriptionQrHandler, usePluginWidgets } from "@/plugins/widgets";
 import { Skeleton } from "@/components/motion";
 import {
   SbuiManifestView,
@@ -57,8 +57,10 @@ import {
   Route,
   MonitorSmartphone,
   ListChecks,
+  QrCode,
 } from "lucide-react";
 import { dataText } from "@/lib/data-text";
+import { QRCode } from "@unvislate/sbui-sdk/components/qr/QRCode";
 import styles from "./ServicesTab.module.scss";
 
 const WIDGET_ICONS: Record<string, typeof Puzzle> = {
@@ -122,6 +124,11 @@ function extractSecretValue(
   return null;
 }
 
+function subscriptionUrl(svc: UserService): string | null {
+  const url = svc.public_data?.subscription_url;
+  return typeof url === "string" && url ? url : null;
+}
+
 function extractInstruction(svc: UserService): string | null {
   if (svc.instruction_md) return svc.instruction_md;
   if (svc.public_data && typeof svc.public_data.instruction_md === "string") {
@@ -176,6 +183,14 @@ export const ServicesTab: React.FC = () => {
   const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
   const [manualViewSvc, setManualViewSvc] = useState<UserService | null>(null);
   const [activeInstrSvc, setActiveInstrSvc] = useState<UserService | null>(null);
+  const [qrSvc, setQrSvc] = useState<UserService | null>(null);
+
+  useEffect(() => {
+    setSubscriptionQrHandler((svc) => {
+      if (subscriptionUrl(svc)) setQrSvc(svc);
+    });
+    return () => setSubscriptionQrHandler(undefined);
+  }, []);
 
   const urlQuery = (searchParams.get("q") || "").trim();
   const page = parsePositivePage(searchParams.get("page"));
@@ -727,6 +742,17 @@ export const ServicesTab: React.FC = () => {
               >
                 {isRevealed ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
+              {secretVal === subscriptionUrl(svc) && (
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => setQrSvc(svc)}
+                  title="QR-код подписки"
+                  aria-label="QR-код подписки"
+                >
+                  <QrCode size={15} />
+                </button>
+              )}
               <button
                 type="button"
                 className={styles.copyBtn}
@@ -734,7 +760,11 @@ export const ServicesTab: React.FC = () => {
               >
                 {copiedKey === `svc-${svc.id}` ? <Check size={14} /> : <Copy size={14} />}
                 <span>
-                  {copiedKey === `svc-${svc.id}` ? "Скопировано" : "Копировать"}
+                  {copiedKey === `svc-${svc.id}`
+                    ? "Скопировано"
+                    : secretVal === subscriptionUrl(svc)
+                      ? "Копировать подписку"
+                      : "Копировать"}
                 </span>
               </button>
             </div>
@@ -1170,6 +1200,42 @@ export const ServicesTab: React.FC = () => {
             )}
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(qrSvc && subscriptionUrl(qrSvc))}
+        onClose={() => setQrSvc(null)}
+        title="QR-код подписки"
+        subtitle={qrSvc ? resolveServiceTitle(qrSvc) : undefined}
+        maxWidth={400}
+      >
+        {qrSvc && subscriptionUrl(qrSvc) && (
+          <div className={styles.qrBody}>
+            <div className={styles.qrWrapper}>
+              <QRCode
+                value={subscriptionUrl(qrSvc) || ""}
+                size={240}
+                errorCorrection="H"
+                plateRadius={16}
+                theme="light"
+                color="#09090b"
+                backgroundColor="#ffffff"
+                style={{ color: "#09090b" }}
+              />
+            </div>
+            <p className={styles.qrHint}>
+              Отсканируйте код в клиенте или скопируйте ссылку и импортируйте подписку
+            </p>
+            <Button
+              variant="gradient"
+              icon={copiedKey === `svc-qr-${qrSvc.id}` ? <Check size={16} /> : <Copy size={16} />}
+              onClick={() => copy(subscriptionUrl(qrSvc) || "", `svc-qr-${qrSvc.id}`)}
+              className={styles.qrCopyBtn}
+            >
+              {copiedKey === `svc-qr-${qrSvc.id}` ? "Скопировано" : "Копировать ссылку"}
+            </Button>
+          </div>
+        )}
       </Modal>
 
       {/* Markdown Instruction Dialog */}
