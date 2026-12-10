@@ -29,19 +29,22 @@ export interface TopUpModalProps {
   onSuccess?: () => void;
 }
 
-const BASE_PRESET_AMOUNTS = [100, 500, 1000, 2500, 5000, 10000];
-
 export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSuccess }) => {
   const { user } = useAuth();
   const { branding } = useBranding();
 
-  const [amount, setAmount] = useState<string>("500");
+  // 用户还没输入时用后台设置的默认金额（品牌信息是异步加载的）。
+  const [amountInput, setAmount] = useState<string | null>(null);
   const [selectedSlug, setSelectedSlug] = useState<string>("");
   const [selectedCurrency, setSelectedCurrency] = useState<string>("");
   const [othersExpanded, setOthersExpanded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const brandCurrency = branding.currency || "RUB";
+  const defaultAmountFor = (rate: number) =>
+    rate > 0 && rate !== 1
+      ? Math.max(1, roundToNiceAmount(branding.topup_default / rate))
+      : branding.topup_default;
   const currentBalance = Number(user?.balance ?? 0);
 
   const { data: providers = [], isLoading } = useQuery<PaymentProvider[]>({
@@ -84,9 +87,10 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
       : activeProvider?.fx_rates?.[activeCurrency.toUpperCase()] || 0;
 
   const presetAmounts = useMemo(
-    () => buildTopUpPresets(BASE_PRESET_AMOUNTS, rateToBase),
-    [rateToBase]
+    () => buildTopUpPresets(branding.topup_presets, rateToBase),
+    [branding.topup_presets, rateToBase]
   );
+  const amount = amountInput ?? String(defaultAmountFor(rateToBase));
 
   const numAmount = parseFloat(amount);
   const validAmount = !isNaN(numAmount) && numAmount > 0 ? numAmount : 0;
@@ -120,8 +124,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
       setAmount(String(converted));
       return;
     }
-    const nextPresets = buildTopUpPresets(BASE_PRESET_AMOUNTS, nextRate);
-    setAmount(String(nextPresets[1] ?? nextPresets[0] ?? 10));
+    setAmount(String(defaultAmountFor(nextRate)));
   };
 
   const handleSelectCurrency = (nextCurrency: string) => {
