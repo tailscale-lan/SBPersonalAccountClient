@@ -499,3 +499,31 @@
 .switchLabel {
   white-space: nowrap;
 }
+
+.qrBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.qrWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: $radius-lg;
+  background: #ffffff;
+}
+
+.qrHint {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.qrCopyBtn {
+  width: 100%;
+}
