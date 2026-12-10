@@ -512,5 +512,7 @@
   "Владелец": "Owner",
   "Язык интерфейса": "Interface language",
   "Язык интерфейса: {0}": "Interface language: {0}",
+  "Сбросить подписку": "Reset subscription",
+  "Старая ссылка на подписку сразу перестанет работать, новую нужно заново импортировать на каждом устройстве": "The old subscription link stops working immediately; import the new link again on every device",
   "Добро пожаловать, @": "Welcome, @"
 }
