@@ -5,6 +5,8 @@ export interface PluginEmbed {
   slug: string
   script: string
   element: string
+  /** 小组件要出现在哪些表单里：register、login、checkout。 */
+  slots?: string[]
 }
 
 export const getPluginEmbeds = () => api.get<PluginEmbed[]>("/public/plugins/embeds")
