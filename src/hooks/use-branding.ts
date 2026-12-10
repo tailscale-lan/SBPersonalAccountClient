@@ -37,7 +37,7 @@ export const DEFAULT_BRANDING: StoreBranding = {
   mascot_not_found_url: "/unvi/mascot/NotFoundMascotUNVI.webp",
   catalog_banner_url: null,
   login_notice: null,
-  currency: "RUB",
+  currency: "CNY",
   registration_enabled: true,
   support_link: "https://t.me/support",
 }
