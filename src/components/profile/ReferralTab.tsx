@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getReferrals } from "@/api/endpoints/user";
 import type { UserProfile } from "@/api/types";
 import { useCopy } from "@/hooks/use-copy";
+import { useBranding } from "@/hooks/use-branding";
 import { formatDate } from "@/lib/format";
 import { Skeleton } from "@/components/motion";
 import { Copy, Check, Users, Link2 } from "lucide-react";
@@ -14,6 +15,8 @@ export interface ReferralTabProps {
 
 export const ReferralTab: React.FC<ReferralTabProps> = ({ user }) => {
   const { copy, copiedKey } = useCopy();
+  const { branding } = useBranding();
+  const emailMode = branding.email_required;
   const refCode = user.ref_code || "";
   const refLink = refCode
     ? `${window.location.origin}/register?ref=${refCode}`
@@ -103,19 +106,23 @@ export const ReferralTab: React.FC<ReferralTabProps> = ({ user }) => {
           </div>
         ) : (
           <div className={styles.list}>
-            {referrals.map((r) => (
+            {referrals.map((r) => {
+              // 邮箱注册模式下登录名就是对方的邮箱前缀，只显示打码后的邮箱。
+              const name = emailMode ? r.email_masked || "—" : `@${r.login}`;
+              return (
               <div key={r.id} className={styles.refRow}>
                 <div className={styles.refAvatar}>
                   {r.avatar_url ? (
-                    <img src={r.avatar_url} alt={r.login} className={styles.refAvatarImg} />
+                    <img src={r.avatar_url} alt={name} className={styles.refAvatarImg} />
                   ) : (
-                    <span>{r.login.slice(0, 2).toUpperCase()}</span>
+                    <span>{name.replace("@", "").slice(0, 2).toUpperCase()}</span>
                   )}
                 </div>
-                <span className={styles.refLogin}>@{r.login}</span>
+                <span className={styles.refLogin}>{name}</span>
                 <span className={styles.refDate}>{formatDate(r.created_at)}</span>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
