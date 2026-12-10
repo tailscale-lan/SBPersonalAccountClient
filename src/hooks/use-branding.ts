@@ -26,6 +26,8 @@ export interface StoreBranding {
   // 邮箱注册：登录名不展示，邮箱后缀从白名单里选（空数组为不限制）。
   email_required: boolean
   email_domains: string[]
+  // 后台关闭“未登录可浏览商店”后，目录页只对已登录用户开放。
+  guest_catalog: boolean
   support_link?: string
   support_enabled: boolean
   telegram_channel?: string
@@ -47,6 +49,7 @@ export const DEFAULT_BRANDING: StoreBranding = {
   registration_enabled: true,
   email_required: false,
   email_domains: [],
+  guest_catalog: true,
   support_link: "https://t.me/support",
   support_enabled: true,
   topup_presets: [10, 20, 50, 100, 200, 500],
@@ -98,6 +101,7 @@ interface BrandingApiResponse {
   registration_enabled?: boolean
   email_required?: boolean
   email_domains?: string[]
+  guest_catalog?: boolean
 }
 
 export function useBranding() {
@@ -136,6 +140,7 @@ export function useBranding() {
           email_domains: Array.isArray(res.email_domains)
             ? res.email_domains.filter((d): d is string => typeof d === "string")
             : [],
+          guest_catalog: res.guest_catalog !== false,
           support_link:
             (typeof s.support_link === "string" && s.support_link.trim()) ||
             DEFAULT_BRANDING.support_link,
