@@ -67,34 +67,30 @@ export const router = createBrowserRouter([
   // App Layout (Catalog is public unless guest access is off in admin, Profile is protected)
   {
     path: "/",
-    element: <AppLayout />,
+    element: (
+      <CatalogRoute>
+        <AppLayout />
+      </CatalogRoute>
+    ),
     children: [
       {
         index: true,
-        element: (
-          <CatalogRoute>
-            <Navigate to="/catalog" replace />
-          </CatalogRoute>
-        ),
+        element: <Navigate to="/catalog" replace />,
       },
       {
         path: "catalog",
         element: (
-          <CatalogRoute>
-            <Suspense fallback={<PageLoader />}>
-              <OrderCatalogPage />
-            </Suspense>
-          </CatalogRoute>
+          <Suspense fallback={<PageLoader />}>
+            <OrderCatalogPage />
+          </Suspense>
         ),
       },
       {
         path: "catalog/:id",
         element: (
-          <CatalogRoute>
-            <Suspense fallback={<PageLoader />}>
-              <ProductDetailPage />
-            </Suspense>
-          </CatalogRoute>
+          <Suspense fallback={<PageLoader />}>
+            <ProductDetailPage />
+          </Suspense>
         ),
       },
       {
