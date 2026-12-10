@@ -56,7 +56,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           <span className={styles.eyebrow}>Личный кабинет</span>
           <h1 className={styles.title}>
             <MaskText direction="up" duration={600}>
-              Добро пожаловать, @{login}!
+              {`Добро пожаловать, ${login}!`}
             </MaskText>
           </h1>
         </div>
