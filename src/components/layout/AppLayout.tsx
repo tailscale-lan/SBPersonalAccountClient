@@ -121,7 +121,7 @@ export const AppLayout: React.FC = () => {
                   Discord
                 </a>
               )}
-              {branding.support_link && (
+              {branding.support_enabled && branding.support_link && (
                 <a
                   href={branding.support_link}
                   target="_blank"
