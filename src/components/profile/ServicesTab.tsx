@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/Input/Input";
 import { Modal } from "@/components/ui/Modal/Modal";
 import { Pagination } from "@/components/ui/Pagination/Pagination";
 import { MarkdownContent } from "@/components/common/MarkdownContent";
+import { usePluginWidgets } from "@/plugins/widgets";
 import { Skeleton } from "@/components/motion";
 import {
   SbuiManifestView,
@@ -52,8 +53,19 @@ import {
   ChevronDown,
   Settings2,
   Terminal,
+  Puzzle,
+  Route,
+  MonitorSmartphone,
+  ListChecks,
 } from "lucide-react";
+import { dataText } from "@/lib/data-text";
 import styles from "./ServicesTab.module.scss";
+
+const WIDGET_ICONS: Record<string, typeof Puzzle> = {
+  route: Route,
+  devices: MonitorSmartphone,
+  list: ListChecks,
+};
 
 const PAGE_SIZE = 6;
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
@@ -254,6 +266,8 @@ export const ServicesTab: React.FC = () => {
     if (isMobile) return mobileQuery.data?.items ?? [];
     return desktopBatches.flat();
   }, [isMobile, mobileQuery.data, desktopBatches]);
+
+  const pluginWidgets = usePluginWidgets(visibleServices);
 
   const total = isMobile
     ? (mobileQuery.data?.total ?? visibleServices.length)
@@ -556,7 +570,7 @@ export const ServicesTab: React.FC = () => {
       });
       return;
     }
-    void handleServiceAction(svc.id, actionDef.key, undefined, actionDef.label);
+    void handleServiceAction(svc.id, actionDef.key, undefined, dataText(actionDef.label));
   };
 
   const handleSendActionChallenge = async () => {
@@ -638,7 +652,12 @@ export const ServicesTab: React.FC = () => {
     const customActions = (Array.isArray(svc.custom_actions) ? svc.custom_actions : []).filter(
       (ca) => !ca.allowed_statuses || ca.allowed_statuses.includes(svc.status)
     );
-    const canManage = canFreeze || canUnfreeze || customActions.length > 0;
+    const widgetActions = pluginWidgets.flatMap((w) =>
+      (w.cls.serviceActions?.(svc) ?? []).map((action) => ({ ...action, widget: w }))
+    );
+    const inlineWidgets = pluginWidgets.filter((w) => w.cls.inline?.(svc));
+    const canManage =
+      canFreeze || canUnfreeze || customActions.length > 0 || widgetActions.length > 0;
     const showAutoRenewSwitch =
       allowAutoRenew &&
       (svc.status === "active" || svc.status === "stopped" || svc.status === "frozen");
@@ -687,6 +706,10 @@ export const ServicesTab: React.FC = () => {
               </span>
             ))}
           </div>
+        )}
+
+        {inlineWidgets.map((w) =>
+          React.createElement(w.element, { key: w.slug, service: svc })
         )}
 
         {secretVal && (
@@ -789,6 +812,23 @@ export const ServicesTab: React.FC = () => {
                       </button>
                     )}
 
+                    {widgetActions.map((wa) => (
+                      <button
+                        key={`${wa.widget.slug}:${wa.key}`}
+                        type="button"
+                        className={`${styles.manageMenuItem} ${
+                          wa.variant === "danger" ? styles.manageMenuItemDanger : ""
+                        }`.trim()}
+                        onClick={() => {
+                          setOpenManageSvcId(null);
+                          wa.widget.cls.open?.(wa.key, svc);
+                        }}
+                      >
+                        {React.createElement(WIDGET_ICONS[wa.icon ?? ""] ?? Puzzle, { size: 14 })}
+                        <span>{wa.label}</span>
+                      </button>
+                    ))}
+
                     {customActions.map((ca) => (
                       <button
                         key={ca.key}
@@ -803,7 +843,7 @@ export const ServicesTab: React.FC = () => {
                         }}
                       >
                         <Terminal size={14} />
-                        <span>{ca.label}</span>
+                        <span>{dataText(ca.label)}</span>
                       </button>
                     ))}
                   </div>
@@ -1177,7 +1217,7 @@ export const ServicesTab: React.FC = () => {
       <Modal
         isOpen={Boolean(pendingCustomModal)}
         onClose={() => setPendingCustomModal(null)}
-        title={pendingCustomModal?.actionDef.label || "Подтверждение действия"}
+        title={dataText(pendingCustomModal?.actionDef.label) || "Подтверждение действия"}
         subtitle={pendingCustomModal ? `Заказ #${pendingCustomModal.svc.id}` : undefined}
         maxWidth={440}
       >
@@ -1185,7 +1225,7 @@ export const ServicesTab: React.FC = () => {
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {pendingCustomModal.actionDef.confirm_text && (
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, opacity: 0.9 }}>
-                {pendingCustomModal.actionDef.confirm_text}
+                {dataText(pendingCustomModal.actionDef.confirm_text)}
               </p>
             )}
 
@@ -1338,7 +1378,7 @@ export const ServicesTab: React.FC = () => {
                       pendingCustomModal.svc.id,
                       pendingCustomModal.actionDef.key,
                       pendingCustomModal.verifyCode.trim() || undefined,
-                      pendingCustomModal.actionDef.label
+                      dataText(pendingCustomModal.actionDef.label)
                     )
                   }
                 >
