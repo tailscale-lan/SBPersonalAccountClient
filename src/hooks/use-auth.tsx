@@ -62,6 +62,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<UserProfile | null>({
     queryKey: ["client-me"],
     queryFn: async () => {
+      // 登录 cookie 是 httpOnly，先问服务端有没有；都没有就是未登录，
+      // 不再请求 /user/me 和 /auth/refresh 收两个 401。接口不可用（旧版后端）时照原来的方式检查。
+      const session = await api
+        .get<{ access: boolean; refresh: boolean }>("/auth/session")
+        .catch(() => null)
+      if (session && !session.access && !session.refresh) {
+        wasAuthenticatedRef.current = false
+        return null
+      }
       try {
         const profile = await api.get<UserProfile>("/user/me", undefined, {
           _skipUnauthorizedEvent: !wasAuthenticatedRef.current,
