@@ -29,7 +29,8 @@ export interface StoreBranding {
   // 后台关闭“未登录可浏览商店”后，目录页只对已登录用户开放。
   guest_catalog: boolean
   support_link?: string
-  support_enabled: boolean
+  // 后台“技术支持：SaviorBill”开关：页脚里的 SaviorBill 链接和版本号。
+  powered_by: boolean
   telegram_channel?: string
   telegram_chat?: string
   discord_link?: string
@@ -50,8 +51,7 @@ export const DEFAULT_BRANDING: StoreBranding = {
   email_required: false,
   email_domains: [],
   guest_catalog: true,
-  support_link: "https://t.me/support",
-  support_enabled: true,
+  powered_by: true,
   topup_presets: [10, 20, 50, 100, 200, 500],
   topup_default: 100,
 }
@@ -141,11 +141,13 @@ export function useBranding() {
             ? res.email_domains.filter((d): d is string => typeof d === "string")
             : [],
           guest_catalog: res.guest_catalog !== false,
+          // 客服链接没填就不显示。
           support_link:
-            (typeof s.support_link === "string" && s.support_link.trim()) ||
-            DEFAULT_BRANDING.support_link,
-          // 后台“技术支持”开关：只有明确关闭时才隐藏。
-          support_enabled: s.support_enabled !== false && s.support_enabled !== "false",
+            typeof s.support_link === "string" && s.support_link.trim()
+              ? s.support_link.trim()
+              : undefined,
+          // 只有明确关闭时才隐藏。
+          powered_by: s.powered_by !== false && s.powered_by !== "false",
           telegram_channel:
             typeof s.telegram_channel === "string" && s.telegram_channel.trim()
               ? s.telegram_channel.trim()
