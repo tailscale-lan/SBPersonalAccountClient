@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { setTimeZone } from "virtual:sb-i18n"
 import { api } from "@/api/client"
 import {
   FAVICON_URL_OVERRIDE,
@@ -19,6 +20,7 @@ export interface StoreBranding {
   theme?: Record<string, unknown>
   settings?: Record<string, unknown>
   currency: string
+  timezone?: string | null
   version?: string
   registration_enabled?: boolean
   support_link?: string
@@ -69,6 +71,7 @@ interface BrandingApiResponse {
   theme?: Record<string, unknown>
   settings?: Record<string, unknown>
   currency?: string
+  timezone?: string | null
   version?: string
   registration_enabled?: boolean
 }
@@ -99,6 +102,7 @@ export function useBranding() {
           theme: res.theme || {},
           settings: s,
           currency: res.currency || DEFAULT_BRANDING.currency,
+          timezone: res.timezone ?? null,
           version: res.version,
           registration_enabled:
             res.registration_enabled !== undefined
@@ -128,6 +132,10 @@ export function useBranding() {
   })
 
   const branding = data || DEFAULT_BRANDING
+
+  useEffect(() => {
+    if (branding.timezone) setTimeZone(branding.timezone)
+  }, [branding.timezone])
 
   useEffect(() => {
     if (SITE_TITLE_OVERRIDE) {
