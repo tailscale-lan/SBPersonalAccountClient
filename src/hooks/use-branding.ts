@@ -23,6 +23,9 @@ export interface StoreBranding {
   timezone?: string | null
   version?: string
   registration_enabled?: boolean
+  // 邮箱注册：登录名不展示，邮箱后缀从白名单里选（空数组为不限制）。
+  email_required: boolean
+  email_domains: string[]
   support_link?: string
   // 后台“社区链接与客服”里的两个开关：页脚的 SaviorBill 链接、版本号。
   powered_by: boolean
@@ -44,6 +47,8 @@ export const DEFAULT_BRANDING: StoreBranding = {
   login_notice: null,
   currency: "CNY",
   registration_enabled: true,
+  email_required: false,
+  email_domains: [],
   powered_by: true,
   show_version: true,
   topup_presets: [10, 20, 50, 100, 200, 500],
@@ -93,6 +98,8 @@ interface BrandingApiResponse {
   timezone?: string | null
   version?: string
   registration_enabled?: boolean
+  email_required?: boolean
+  email_domains?: string[]
 }
 
 export function useBranding() {
@@ -127,6 +134,10 @@ export function useBranding() {
             res.registration_enabled !== undefined
               ? res.registration_enabled
               : DEFAULT_BRANDING.registration_enabled,
+          email_required: res.email_required === true,
+          email_domains: Array.isArray(res.email_domains)
+            ? res.email_domains.filter((d): d is string => typeof d === "string")
+            : [],
           // 客服链接没填就不显示。
           support_link:
             typeof s.support_link === "string" && s.support_link.trim()

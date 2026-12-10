@@ -1,0 +1,28 @@
+// Input 自带的 .input.withRight 只给眼睛图标留了位置，这里要给后缀下拉框留出宽度，
+// 重复类名是为了在不改动 Input 组件的前提下提高优先级。
+.local.local.local {
+  padding-right: 150px;
+}
+
+.domain {
+  max-width: 142px;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  outline: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    border-color: var(--color-accent);
+  }
+
+  option {
+    color: var(--color-text);
+    background: var(--color-bg);
+  }
+}
