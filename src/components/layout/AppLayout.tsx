@@ -4,10 +4,13 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Header } from "./Header/Header"
 import { TopUpModal } from "@/components/modals/TopUpModal"
 import { PromoModal } from "@/components/modals/PromoModal"
+import { VerifyEmailModal } from "@/components/modals/VerifyEmailModal"
 import { PageTransition } from "@/components/motion/PageTransition"
 import { useAuth } from "@/hooks/use-auth"
 import { useBranding } from "@/hooks/use-branding"
 import { useSmoothScroll } from "@/hooks/use-smooth-scroll"
+import { hasVerifyPrompt, setVerifyPrompt } from "@/lib/user"
+import { MailWarning } from "lucide-react"
 import styles from "./AppLayout.module.scss"
 
 interface ClientLayoutContextType {
@@ -26,10 +29,22 @@ export const AppLayout: React.FC = () => {
   const [topUpOpen, setTopUpOpen] = useState(false)
   const [promoOpen, setPromoOpen] = useState(false)
   const qc = useQueryClient()
-  const { refreshUser } = useAuth()
+  const { user, refreshUser } = useAuth()
   const { branding } = useBranding()
   const location = useLocation()
   useSmoothScroll()
+
+  // 刚注册且验证码已发出：直接弹出验证窗口。
+  const [justRegistered] = useState(hasVerifyPrompt)
+  const [verifyOpen, setVerifyOpen] = useState(justRegistered)
+  // 每次打开换一个 key，让弹窗按当前状态重新初始化（验证码输入、倒计时）。
+  const [verifyKey, setVerifyKey] = useState(0)
+  const needsVerify = branding.email_required && Boolean(user?.email) && user?.is_verified === false
+
+  const closeVerify = () => {
+    setVerifyOpen(false)
+    setVerifyPrompt(false)
+  }
 
   const handleRefresh = () => {
     refreshUser()
@@ -49,6 +64,19 @@ export const AppLayout: React.FC = () => {
           onOpenTopUp={() => setTopUpOpen(true)}
           onOpenPromo={() => setPromoOpen(true)}
         />
+
+        {needsVerify && (
+          <div className={styles.verifyBar}>
+            <MailWarning size={16} aria-hidden="true" />
+            <span>Подтвердите почту {user?.email}, чтобы при необходимости восстановить пароль.</span>
+            <button type="button" className={styles.verifyBtn} onClick={() => {
+                setVerifyKey((k) => k + 1)
+                setVerifyOpen(true)
+              }}>
+              Подтвердить
+            </button>
+          </div>
+        )}
 
         <main className={styles.main}>
           <PageTransition
@@ -134,6 +162,17 @@ export const AppLayout: React.FC = () => {
             </div>
           </div>
         </footer>
+
+        {user?.email && (
+          <VerifyEmailModal
+            key={verifyKey}
+            isOpen={verifyOpen && needsVerify}
+            onClose={closeVerify}
+            email={user.email}
+            codeSent={justRegistered}
+            onVerified={() => void refreshUser()}
+          />
+        )}
 
         <TopUpModal
           isOpen={topUpOpen}

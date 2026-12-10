@@ -11,6 +11,12 @@ import type {
 
 export const getMe = () => api.get<UserProfile>("/user/me")
 
+// 邮箱验证：发验证码、用验证码确认。
+export const requestEmailVerify = () => api.post<{ status: string }>("/user/me/verify/email/request")
+
+export const confirmEmailVerify = (code: string) =>
+  api.post<UserProfile>("/user/me/verify/email/confirm", { code })
+
 export const getSessions = () => api.get<AuthSession[]>("/user/me/sessions")
 
 export const revokeSession = (sessionId: string | number) =>
