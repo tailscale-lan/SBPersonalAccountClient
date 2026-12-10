@@ -514,5 +514,21 @@
   "Язык интерфейса: {0}": "Interface language: {0}",
   "Сбросить подписку": "Reset subscription",
   "Старая ссылка на подписку сразу перестанет работать, новую нужно заново импортировать на каждом устройстве": "The old subscription link stops working immediately; import the new link again on every device",
-  "Добро пожаловать, @": "Welcome, @"
+  ", чтобы при необходимости восстановить пароль.": " so you can recover your password if needed.",
+  "Email подтверждён": "Email verified",
+  "Введите email": "Enter your email",
+  "Добро пожаловать, {0}!": "Welcome, {0}!",
+  "Домен почты": "Email domain",
+  "Код отправлен на почту": "Code sent to your email",
+  "Код придёт на {0}": "The code will be sent to {0}",
+  "Неверный email или пароль": "Invalid email or password",
+  "Неверный код": "Invalid code",
+  "Отправить ещё раз": "Resend",
+  "Отправить ещё раз через {0} с": "Resend in {0} s",
+  "Отправить код": "Send code",
+  "ПОДТВЕРЖДЕНИЕ EMAIL": "EMAIL VERIFICATION",
+  "Подтвердите почту": "Verify your email",
+  "Подтвердить позже": "Verify later",
+  "Подтверждённая почта нужна, чтобы восстановить пароль. Если письма нет, проверьте папку «Спам». Подтвердить можно и позже — покупки работают без этого.": "A verified email lets you recover your password. If the email doesn't arrive, check your spam folder. You can also verify later; purchases work without it.",
+  "Проверьте адрес: {0}@{1}": "Check the address: {0}@{1}"
 }

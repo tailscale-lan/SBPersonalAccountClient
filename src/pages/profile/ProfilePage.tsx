@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { getInvoices, getServices } from "@/api/endpoints/user";
 import { useAuth } from "@/hooks/use-auth";
 import { useBranding } from "@/hooks/use-branding";
+import { displayHandle } from "@/lib/user";
 import { useClientLayout } from "@/components/layout/AppLayout";
 import { Reveal, Skeleton } from "@/components/motion";
 import { ProfileHeader, type ProfileTabId } from "@/components/profile/ProfileHeader";
@@ -91,7 +92,7 @@ export const ProfilePage: React.FC = () => {
       <div className={styles.container}>
         <Reveal variant="fade-up" eager>
           <ProfileHeader
-            login={user.login}
+            login={displayHandle(user, branding.email_required)}
             activeTab={activeTab}
             onTabChange={handleTabChange}
             servicesCount={servicesTotal}
