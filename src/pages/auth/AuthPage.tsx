@@ -7,7 +7,6 @@ import { api, ApiError } from "@/api/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useBranding } from "@/hooks/use-branding";
 import {
-  requestGuestClaim,
   requestPasswordReset,
   confirmPasswordReset,
   confirmOAuth2fa,
@@ -37,7 +36,7 @@ import { EmailField } from "@/components/auth/EmailField";
 import { usePluginForm } from "@/plugins/form-widgets";
 
 export interface AuthPageProps {
-  initialMode?: "login" | "register" | "claim" | "reset";
+  initialMode?: "login" | "register" | "reset";
 }
 
 interface OAuthProviderItem {
@@ -50,16 +49,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState<"login" | "register" | "claim" | "reset">(initialMode);
+  const [mode, setMode] = useState<"login" | "register" | "reset">(initialMode);
   const [loginValue, setLoginValue] = useState("");
   const [emailValue, setEmailValue] = useState("");
   const [passwordValue, setPasswordValue] = useState("");
-
-  // Claim guest flow states
-  const [claimEmail, setClaimEmail] = useState("");
-  const [claimToken, setClaimToken] = useState(() => searchParams.get("claim_token") || "");
-  const [claimCode, setClaimCode] = useState(() => searchParams.get("code") || "");
-  const [claimPassword, setClaimPassword] = useState("");
 
   // Password reset flow states
   const [resetEmail, setResetEmail] = useState("");
@@ -76,7 +69,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   const [submitting, setSubmitting] = useState(false);
   const [mascotFailed, setMascotFailed] = useState(false);
 
-  const { login, register, claimGuestAccount } = useAuth();
+  const { login, register } = useAuth();
   const loginPluginForm = usePluginForm("login");
   const registerPluginForm = usePluginForm("register");
   const pluginForm = mode === "register" ? registerPluginForm : loginPluginForm;
@@ -181,53 +174,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               : err instanceof Error
                 ? err.message
                 : "Неверный код или ошибка сброса пароля";
-          toast.error(msg);
-        } finally {
-          setSubmitting(false);
-        }
-      }
-      return;
-    }
-
-    if (mode === "claim") {
-      if (!claimToken) {
-        if (!claimEmail.trim()) {
-          toast.error("Введите email гостевого аккаунта");
-          return;
-        }
-        try {
-          setSubmitting(true);
-          const res = await requestGuestClaim(claimEmail.trim());
-          setClaimToken(res.claim_token);
-          toast.info("Код подтверждения отправлен на почту");
-        } catch (err) {
-          const msg =
-            err instanceof ApiError
-              ? err.detail
-              : err instanceof Error
-                ? err.message
-                : "Ошибка запроса активации";
-          toast.error(msg);
-        } finally {
-          setSubmitting(false);
-        }
-      } else {
-        if (!claimCode.trim() || !claimPassword) {
-          toast.error("Введите код из письма и новый пароль");
-          return;
-        }
-        try {
-          setSubmitting(true);
-          await claimGuestAccount(claimToken.trim(), claimCode.trim(), claimPassword);
-          toast.success("Аккаунт успешно активирован и привязан!");
-          navigate("/profile", { replace: true });
-        } catch (err) {
-          const msg =
-            err instanceof ApiError
-              ? err.detail
-              : err instanceof Error
-                ? err.message
-                : "Ошибка активации аккаунта";
           toast.error(msg);
         } finally {
           setSubmitting(false);
@@ -373,29 +319,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           <div className={styles.formHeader}>
             <h1 className={styles.title}>
               <MaskText direction="up" duration={600}>
-                {mode === "claim"
-                  ? "АКТИВАЦИЯ ДОСТУПА"
-                  : mode === "reset"
-                    ? "СБРОС ПАРОЛЯ"
-                    : "ДОБРО ПОЖАЛОВАТЬ!"}
+                {mode === "reset" ? "СБРОС ПАРОЛЯ" : "ДОБРО ПОЖАЛОВАТЬ!"}
               </MaskText>
             </h1>
             <p className={styles.subtitle}>
-              {mode === "claim"
-                ? !claimToken
-                  ? "Введите email гостевого аккаунта для получения кода подтверждения"
-                  : "Введите код подтверждения из письма и задайте постоянный пароль"
-                : mode === "reset"
-                  ? !resetSent
-                    ? "Введите адрес электронной почты для получения кода сброса пароля"
-                    : "Введите код подтверждения из письма и новый пароль"
-                  : mode === "login"
-                    ? isOrderRedirect
-                      ? "Войдите в аккаунт, чтобы просмотреть выданную услугу или ключ по вашему заказу"
-                      : "Войдите в аккаунт для управления услугами и балансом"
-                    : isOrderRedirect
-                      ? "Зарегистрируйтесь, чтобы получить доступ к выданной услуге"
-                      : "Создайте учетную запись для доступа к личному кабинету"}
+              {mode === "reset"
+                ? !resetSent
+                  ? "Введите адрес электронной почты для получения кода сброса пароля"
+                  : "Введите код подтверждения из письма и новый пароль"
+                : mode === "login"
+                  ? isOrderRedirect
+                    ? "Войдите в аккаунт, чтобы просмотреть выданную услугу или ключ по вашему заказу"
+                    : "Войдите в аккаунт для управления услугами и балансом"
+                  : isOrderRedirect
+                    ? "Зарегистрируйтесь, чтобы получить доступ к выданной услуге"
+                    : "Создайте учетную запись для доступа к личному кабинету"}
             </p>
           </div>
 
@@ -420,7 +358,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             </div>
           )}
 
-          {!oauth2faToken && mode !== "claim" && mode !== "reset" && tabItems.length > 1 && (
+          {!oauth2faToken && mode !== "reset" && tabItems.length > 1 && (
             <div className={styles.tabsWrap}>
               <CapsuleTabs
                 items={tabItems}
@@ -468,54 +406,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               </>
             ) : (
               <>
-            {/* ── Mode: Claim ── */}
-            {mode === "claim" && !claimToken && (
-              <Input
-                label="Email гостевого аккаунта"
-                type="email"
-                value={claimEmail}
-                onChange={(e) => setClaimEmail(e.target.value)}
-                placeholder="guest@example.com"
-                leftIcon={<Mail size={17} />}
-                autoComplete="email"
-                required
-              />
-            )}
-
-            {mode === "claim" && Boolean(claimToken) && (
-              <>
-                <Input
-                  label="Код подтверждения (из письма)"
-                  type="text"
-                  value={claimCode}
-                  onChange={(e) => setClaimCode(e.target.value)}
-                  placeholder="6-значный код"
-                  leftIcon={<KeyRound size={17} />}
-                  required
-                />
-                <Input
-                  label="Новый пароль"
-                  type={showPassword ? "text" : "password"}
-                  value={claimPassword}
-                  onChange={(e) => setClaimPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  leftIcon={<Lock size={17} />}
-                  autoComplete="new-password"
-                  required
-                  rightSlot={
-                    <button
-                      type="button"
-                      className={styles.eyeBtn}
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
-                    >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  }
-                />
-              </>
-            )}
-
             {/* ── Mode: Reset Password ── */}
             {mode === "reset" && !resetSent && (
               <Input
@@ -565,7 +455,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             )}
 
             {/* ── Mode: Login / Register ── */}
-            {mode !== "claim" && mode !== "reset" && (
+            {mode !== "reset" && (
               <>
                 {mode === "login" && requiresTotp ? (
                   <motion.div
@@ -668,53 +558,31 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                   />
                   <span>Запомнить</span>
                 </label>
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <button
-                    type="button"
-                    className={styles.textLink}
-                    onClick={() => {
-                      setMode("reset");
-                      setResetSent(false);
-                    }}
-                  >
-                    Забыли пароль?
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.textLink}
-                    onClick={() => {
-                      setMode("claim");
-                      setClaimToken("");
-                    }}
-                  >
-                    Активация?
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className={styles.textLink}
+                  onClick={() => {
+                    setMode("reset");
+                    setResetSent(false);
+                  }}
+                >
+                  Забыли пароль?
+                </button>
               </div>
             )}
 
-            {(mode === "claim" || mode === "reset") && (
+            {mode === "reset" && (
               <div className={styles.formExtra}>
                 <button
                   type="button"
                   className={styles.textLink}
                   onClick={() => {
                     setMode("login");
-                    setClaimToken("");
                     setResetSent(false);
                   }}
                 >
                   Вернуться ко входу
                 </button>
-                {mode === "claim" && Boolean(claimToken) && (
-                  <button
-                    type="button"
-                    className={styles.textLink}
-                    onClick={() => setClaimToken("")}
-                  >
-                    Сменить email
-                  </button>
-                )}
                 {mode === "reset" && resetSent && (
                   <button
                     type="button"
@@ -737,17 +605,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               icon={mode === "reset" ? <RotateCcw size={17} /> : <ArrowRight size={18} />}
               iconPosition="right"
             >
-              {mode === "claim"
-                ? !claimToken
-                  ? "Получить код активации"
-                  : "Активировать аккаунт"
-                : mode === "reset"
-                  ? !resetSent
-                    ? "Отправить код сброса"
-                    : "Сменить пароль"
-                  : mode === "login"
-                    ? "Войти в кабинет"
-                    : "Создать аккаунт"}
+              {mode === "reset"
+                ? !resetSent
+                  ? "Отправить код сброса"
+                  : "Сменить пароль"
+                : mode === "login"
+                  ? "Войти в кабинет"
+                  : "Создать аккаунт"}
             </Button>
               </>
             )}
