@@ -8,15 +8,15 @@ import styles from "./NotFoundPage.module.scss";
 
 export const NotFoundPage: React.FC = () => {
   const navigate = useNavigate();
-  const { branding } = useBranding();
+  const { branding, isLoading: brandingLoading } = useBranding();
   const [imgError, setImgError] = useState(false);
 
-  const mascotSrc = branding.mascot_not_found_url || "/unvi/mascot/NotFoundMascotUNVI.webp";
+  const mascotSrc = branding.mascot_not_found_url;
 
   return (
     <div className={styles.page}>
       <Reveal variant="fade-blur" eager className={styles.container}>
-        {!imgError && (
+        {!brandingLoading && mascotSrc && !imgError && (
           <div className={styles.mascotWrap}>
             <img
               key={mascotSrc}

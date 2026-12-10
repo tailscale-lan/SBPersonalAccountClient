@@ -81,7 +81,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   const registerPluginForm = usePluginForm("register");
   const pluginForm = mode === "register" ? registerPluginForm : loginPluginForm;
   const pluginFormShown = (mode === "login" || mode === "register") && !oauth2faToken;
-  const { branding } = useBranding();
+  const { branding, isLoading: brandingLoading } = useBranding();
   const isRegistrationAllowed = branding.registration_enabled !== false;
   // 邮箱注册模式：不展示登录名，用邮箱注册和登录。
   const emailMode = branding.email_required;
@@ -340,19 +340,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           </div>
 
           <div className={styles.mascotWrapper}>
-            {!mascotFailed ? (
+            {brandingLoading ? null : branding.mascot_url && !mascotFailed ? (
               <img
-                key={branding.mascot_url || "default-mascot"}
-                src={branding.mascot_url || "/unvi/mascot/HelloMascotUNVI.webp"}
+                key={branding.mascot_url}
+                src={branding.mascot_url}
                 alt={branding.name}
                 className={styles.mascotImage}
                 onError={() => setMascotFailed(true)}
               />
-            ) : (
+            ) : branding.logo_url ? (
               <div className={styles.mascotFallback}>
                 <Logo src={branding.logo_url} size={84} />
               </div>
-            )}
+            ) : null}
           </div>
 
           <div className={styles.posterFooter}>

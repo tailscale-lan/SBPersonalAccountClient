@@ -26,6 +26,8 @@ export interface StoreBranding {
   // 邮箱注册：登录名不展示，邮箱后缀从白名单里选（空数组为不限制）。
   email_required: boolean
   email_domains: string[]
+  // 后台关闭“未登录可浏览商店”后，目录页只对已登录用户开放。
+  guest_catalog: boolean
   support_link?: string
   // 后台“社区链接与客服”里的两个开关：页脚的 SaviorBill 链接、版本号。
   powered_by: boolean
@@ -37,18 +39,20 @@ export interface StoreBranding {
   topup_default: number
 }
 
+// 后台品牌信息加载前不显示任何默认名称和 Logo，避免刷新时先露出程序本身的名字。
 export const DEFAULT_BRANDING: StoreBranding = {
-  name: SITE_TITLE_OVERRIDE || "SaviorBill Client",
-  logo_url: resolveAssetUrl(LOGO_URL_OVERRIDE) || "/unvi/logo_1x1_128.webp",
-  favicon_url: resolveAssetUrl(FAVICON_URL_OVERRIDE) || "/favicon.svg",
-  mascot_url: "/unvi/mascot/HelloMascotUNVI.webp",
-  mascot_not_found_url: "/unvi/mascot/NotFoundMascotUNVI.webp",
+  name: SITE_TITLE_OVERRIDE || "",
+  logo_url: resolveAssetUrl(LOGO_URL_OVERRIDE) || null,
+  favicon_url: resolveAssetUrl(FAVICON_URL_OVERRIDE) || null,
+  mascot_url: null,
+  mascot_not_found_url: null,
   catalog_banner_url: null,
   login_notice: null,
   currency: "CNY",
   registration_enabled: true,
   email_required: false,
   email_domains: [],
+  guest_catalog: false,
   powered_by: false,
   show_version: false,
   topup_presets: [10, 20, 50, 100, 200, 500],
@@ -100,6 +104,7 @@ interface BrandingApiResponse {
   registration_enabled?: boolean
   email_required?: boolean
   email_domains?: string[]
+  guest_catalog?: boolean
 }
 
 export function useBranding() {
@@ -138,6 +143,7 @@ export function useBranding() {
           email_domains: Array.isArray(res.email_domains)
             ? res.email_domains.filter((d): d is string => typeof d === "string")
             : [],
+          guest_catalog: res.guest_catalog === true,
           // 客服链接没填就不显示。
           support_link:
             typeof s.support_link === "string" && s.support_link.trim()
@@ -180,7 +186,8 @@ export function useBranding() {
     if (SITE_TITLE_OVERRIDE) {
       document.title = SITE_TITLE_OVERRIDE
     } else if (branding.name) {
-      document.title = `${branding.name} — Личный кабинет`
+      // 与容器启动时写进 index.html 的标题一致，加载完成后标题不再变化。
+      document.title = branding.name
     }
 
     if (branding.favicon_url) {

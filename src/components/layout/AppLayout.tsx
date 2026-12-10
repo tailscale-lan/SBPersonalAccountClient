@@ -97,9 +97,11 @@ export const AppLayout: React.FC = () => {
           <div className={styles.footerCard}>
             <div className={styles.footerBrand}>
               <span className={styles.footerDot} aria-hidden="true" />
-              <div className={styles.copyright}>
-                © {new Date().getFullYear()} {branding.name}. Все права защищены.
-              </div>
+              {branding.name && (
+                <div className={styles.copyright}>
+                  © {new Date().getFullYear()} {branding.name}. Все права защищены.
+                </div>
+              )}
               {showCredit && (
                 <>
                   <span className={styles.footerSep} aria-hidden="true">·</span>
