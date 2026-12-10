@@ -32,6 +32,7 @@ import {
   Info,
 } from "lucide-react";
 import styles from "./AuthPage.module.scss";
+import { LocaleSwitch } from "@/components/common/LocaleSwitch";
 
 export interface AuthPageProps {
   initialMode?: "login" | "register" | "claim" | "reset";
@@ -306,6 +307,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   return (
     <div className={styles.page}>
       <div className={styles.ambientGlow} aria-hidden="true" />
+      <div className={styles.localeCorner}>
+        <LocaleSwitch />
+      </div>
 
       <Reveal variant="fade-blur" eager className={styles.authContainer}>
         {/* Left Poster Card */}

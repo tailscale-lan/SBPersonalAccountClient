@@ -272,6 +272,25 @@
   }
 }
 
+// 语言菜单：当前语言高亮并打勾
+.langIcon {
+  color: var(--color-accent);
+}
+
+.dropdownItemActive {
+  color: var(--color-text);
+}
+
+.dropdownCheck {
+  margin-left: auto;
+  color: var(--color-accent);
+}
+
+.mobileActionActive {
+  color: var(--color-text);
+  border-color: $border-glass-hover;
+}
+
 .dropdownItemDanger {
   &:hover {
     background: rgba(239, 68, 68, 0.08);
