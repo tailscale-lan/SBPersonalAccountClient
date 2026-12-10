@@ -30,8 +30,11 @@ export const AppLayout: React.FC = () => {
   const [promoOpen, setPromoOpen] = useState(false)
   const qc = useQueryClient()
   const { user, refreshUser } = useAuth()
-  const { branding } = useBranding()
+  const { branding, isLoading: brandingLoading } = useBranding()
   const location = useLocation()
+  // 页脚的 SaviorBill 链接和版本号等后台设置加载完再显示，避免刷新时先出现再消失。
+  const version = branding.show_version && (import.meta.env.VITE_APP_VERSION || branding.version)
+  const showCredit = !brandingLoading && (branding.powered_by || Boolean(version))
   useSmoothScroll()
 
   // 刚注册且验证码已发出：直接弹出验证窗口。
@@ -97,27 +100,24 @@ export const AppLayout: React.FC = () => {
               <div className={styles.copyright}>
                 © {new Date().getFullYear()} {branding.name}. Все права защищены.
               </div>
-              {branding.powered_by && (
+              {showCredit && (
                 <>
                   <span className={styles.footerSep} aria-hidden="true">·</span>
                   <span className={styles.poweredBy}>
-                    Работает на{" "}
-                    <a
-                      href="https://saviorbill.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.poweredLink}
-                    >
-                      SaviorBill
-                    </a>
-                    {(import.meta.env.VITE_APP_VERSION || branding.version) && (
+                    {branding.powered_by && (
                       <>
-                        {" "}
-                        <span className={styles.versionTag}>
-                          {import.meta.env.VITE_APP_VERSION || branding.version}
-                        </span>
+                        Работает на{" "}
+                        <a
+                          href="https://saviorbill.com"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.poweredLink}
+                        >
+                          SaviorBill
+                        </a>
                       </>
                     )}
+                    {version && <span className={styles.versionTag}>{version}</span>}
                   </span>
                 </>
               )}

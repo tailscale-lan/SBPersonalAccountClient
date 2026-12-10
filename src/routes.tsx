@@ -71,7 +71,11 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/catalog" replace />,
+        element: (
+          <CatalogRoute>
+            <Navigate to="/catalog" replace />
+          </CatalogRoute>
+        ),
       },
       {
         path: "catalog",

@@ -29,8 +29,9 @@ export interface StoreBranding {
   // 后台关闭“未登录可浏览商店”后，目录页只对已登录用户开放。
   guest_catalog: boolean
   support_link?: string
-  // 后台“技术支持：SaviorBill”开关：页脚里的 SaviorBill 链接和版本号。
+  // 后台“社区链接与客服”里的两个开关：页脚的 SaviorBill 链接、版本号。
   powered_by: boolean
+  show_version: boolean
   telegram_channel?: string
   telegram_chat?: string
   discord_link?: string
@@ -52,6 +53,7 @@ export const DEFAULT_BRANDING: StoreBranding = {
   email_domains: [],
   guest_catalog: true,
   powered_by: true,
+  show_version: true,
   topup_presets: [10, 20, 50, 100, 200, 500],
   topup_default: 100,
 }
@@ -148,6 +150,7 @@ export function useBranding() {
               : undefined,
           // 只有明确关闭时才隐藏。
           powered_by: s.powered_by !== false && s.powered_by !== "false",
+          show_version: s.show_version !== false && s.show_version !== "false",
           telegram_channel:
             typeof s.telegram_channel === "string" && s.telegram_channel.trim()
               ? s.telegram_channel.trim()
