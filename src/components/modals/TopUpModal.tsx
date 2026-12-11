@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { getProviders, createInvoice } from "@/api/endpoints/purchases";
 import { ApiError } from "@/api/client";
-import type { PaymentProvider } from "@/api/types";
+import type { PaymentInvoice, PaymentProvider } from "@/api/types";
 import { useAuth } from "@/hooks/use-auth";
 import { useBranding } from "@/hooks/use-branding";
 import { formatCurrency } from "@/lib/format";
@@ -13,6 +13,8 @@ import {
   getProviderFeeInfo,
   groupPaymentProviders,
   roundToNiceAmount,
+  providerAllowsAmount,
+  providerLimitText,
 } from "@/lib/payment-providers";
 import { Modal } from "@/components/ui/Modal/Modal";
 import { Button } from "@/components/ui/Button/Button";
@@ -27,9 +29,11 @@ export interface TopUpModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  // 打开支付窗口；返回 false 表示这笔支付没有二维码也没有支付链接。
+  onPayment: (payment: PaymentInvoice) => boolean;
 }
 
-export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSuccess }) => {
+export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSuccess, onPayment }) => {
   const { user } = useAuth();
   const { branding } = useBranding();
 
@@ -98,6 +102,11 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
     () => calculateTopUpPreview(validAmount, activeCurrency, brandCurrency, activeProvider),
     [validAmount, activeCurrency, brandCurrency, activeProvider]
   );
+
+  // 超出渠道单笔限额时提示并禁止提交，免得下单后才被网关拒绝。
+  const outOfLimit =
+    Boolean(activeProvider) && validAmount > 0 && !providerAllowsAmount(activeProvider!, preview.baseCredit);
+  const limitText = activeProvider ? providerLimitText(activeProvider, brandCurrency) : "";
 
   const convertInputOnCurrencySwitch = (
     prevCurrency: string,
@@ -209,6 +218,10 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
       toast.error("Выберите способ оплаты");
       return;
     }
+    if (outOfLimit) {
+      toast.error(limitText);
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -222,12 +235,8 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
         return_url: window.location.origin + window.location.pathname,
       });
 
-      const redirectUrl = res?.payment_url || res?.pay_url;
-      if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
-        toast.success("Переход на страницу оплаты...");
-        window.location.href = redirectUrl;
-      } else if (redirectUrl) {
-        toast.error("Некорректная ссылка на оплату");
+      if (onPayment(res)) {
+        onClose();
       } else {
         toast.success("Счёт на оплату создан!");
         onSuccess?.();
@@ -284,6 +293,8 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
             placeholder="Или введите свою сумму"
             rightSlot={<span className={styles.currencyTag}>{activeCurrency}</span>}
           />
+
+          {outOfLimit && <div className={styles.limitHint}>{limitText}</div>}
 
           {validAmount > 0 && (preview.isForeign || preview.feePercent > 0) && (
             <div className={styles.conversionHint}>
@@ -401,7 +412,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
           variant="gradient"
           size="lg"
           loading={submitting}
-          disabled={!activeProvider || sortedProviders.length === 0}
+          disabled={!activeProvider || sortedProviders.length === 0 || outOfLimit}
           className={styles.submitBtn}
           icon={<ArrowRight size={17} />}
           iconPosition="right"

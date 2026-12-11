@@ -37,6 +37,8 @@ export interface StoreBranding {
   discord_link?: string
   topup_presets: number[]
   topup_default: number
+  // 未付款账单自动取消的时限（分钟），0 表示不自动取消；支付窗口按它倒计时。
+  payment_timeout_min: number
 }
 
 // 后台品牌信息加载前不显示任何默认名称和 Logo，避免刷新时先露出程序本身的名字。
@@ -57,6 +59,7 @@ export const DEFAULT_BRANDING: StoreBranding = {
   show_version: false,
   topup_presets: [10, 20, 50, 100, 200, 500],
   topup_default: 100,
+  payment_timeout_min: 30,
 }
 
 // 后台“个人中心”设置里的充值快捷金额（逗号分隔）；没填或都无效时用默认值。
@@ -105,6 +108,7 @@ interface BrandingApiResponse {
   email_required?: boolean
   email_domains?: string[]
   guest_catalog?: boolean
+  payment_timeout_min?: number
 }
 
 export function useBranding() {
@@ -144,6 +148,10 @@ export function useBranding() {
             ? res.email_domains.filter((d): d is string => typeof d === "string")
             : [],
           guest_catalog: res.guest_catalog === true,
+          payment_timeout_min:
+            typeof res.payment_timeout_min === "number" && res.payment_timeout_min >= 0
+              ? res.payment_timeout_min
+              : DEFAULT_BRANDING.payment_timeout_min,
           // 客服链接没填就不显示。
           support_link:
             typeof s.support_link === "string" && s.support_link.trim()

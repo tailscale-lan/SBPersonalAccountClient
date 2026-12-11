@@ -4,7 +4,7 @@ import { Modal } from "@/components/ui/Modal/Modal";
 import { Button } from "@/components/ui/Button/Button";
 import type { PaymentProvider } from "@/api/types";
 import { formatCurrency } from "@/lib/format";
-import { getProviderFeeInfo, groupPaymentProviders } from "@/lib/payment-providers";
+import { getProviderFeeInfo, groupPaymentProviders, providerAllowsAmount } from "@/lib/payment-providers";
 import {
   ChevronDown,
   CreditCard,
@@ -61,14 +61,15 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
   pluginSlot,
   pluginReady = true,
 }) => {
+  const netAfterPromo = Math.max(0, basePrice - promoDiscount);
+
+  // 超出单笔限额的支付方式不提供，免得下单后才被网关拒绝。
   const { sorted: sortedProviders, featured: featuredProviders, others: otherProviders } = useMemo(
-    () => groupPaymentProviders(providers),
-    [providers]
+    () => groupPaymentProviders(providers.filter((p) => providerAllowsAmount(p, netAfterPromo))),
+    [providers, netAfterPromo]
   );
 
   const primaryProvider = featuredProviders[0] || null;
-
-  const netAfterPromo = Math.max(0, basePrice - promoDiscount);
 
   // Determine bonus eligibility and amount that will actually be deducted
   const canUseBonus = allowBonus && (!fullBonusOnly || bonusBalance >= netAfterPromo);
