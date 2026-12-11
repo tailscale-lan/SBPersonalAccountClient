@@ -32,8 +32,6 @@ interface AuthContextValue {
     password: string,
     pluginFields?: PluginFields
   ) => Promise<UserProfile | null>
-  requestGuestClaim: (email: string) => Promise<{ claim_token: string; ttl_seconds: number }>
-  claimGuestAccount: (claim_token: string, code: string, password: string) => Promise<UserProfile | null>
   logout: () => Promise<void>
   refreshUser: () => Promise<UserProfile | null>
 }
@@ -114,8 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (
         hadSession &&
         !window.location.pathname.startsWith("/login") &&
-        !window.location.pathname.startsWith("/register") &&
-        !window.location.pathname.startsWith("/claim")
+        !window.location.pathname.startsWith("/register")
       ) {
         const from = encodeURIComponent(window.location.pathname + window.location.search)
         window.location.href = `/login?from=${from}`
@@ -166,16 +163,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
         // 必须在 refreshUser 之前记下：拿到用户后 GuestRoute 会立刻跳到个人中心。
         if (res?.verification_sent === true) setVerifyPrompt(true)
-        return await refreshUser()
-      },
-      async requestGuestClaim(email: string) {
-        return await api.post<{ claim_token: string; ttl_seconds: number }>(
-          "/auth/claim-guest-account/request",
-          { email }
-        )
-      },
-      async claimGuestAccount(claim_token: string, code: string, password: string) {
-        await api.post("/auth/claim-guest-account/verify", { claim_token, code, password })
         return await refreshUser()
       },
       async logout() {
