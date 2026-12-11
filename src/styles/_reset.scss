@@ -34,3 +34,15 @@ button {
 input, textarea, select {
   font-family: inherit;
 }
+
+// 浏览器自动填充（选历史记录）会把输入框刷成浅色底、深色字。
+// 背景色的过渡拖到极长，相当于不让它变色；文字颜色跟随主题。
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-text);
+  caret-color: var(--color-text);
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
