@@ -109,6 +109,8 @@ export interface PaymentInvoice {
   paid_at?: string | null
   payment_url?: string | null
   pay_url?: string | null
+  // 网关给的是二维码时，这里是二维码内容（链接、weixin:// 或 data:image/ 图片）。
+  payment_qr?: string | null
   description?: string | null
 }
 

@@ -1,6 +1,6 @@
 import { api } from "@/api/client"
 import { resolveAssetUrl } from "@/config/env"
-import type { PaymentProvider } from "@/api/types"
+import type { PaymentInvoice, PaymentProvider } from "@/api/types"
 
 export interface CreateInvoiceBody {
   amount?: number
@@ -27,7 +27,9 @@ export const getProviders = async (): Promise<PaymentProvider[]> => {
 }
 
 export const createInvoice = (body: CreateInvoiceBody) =>
-  api.post<{ payment_url?: string | null; pay_url?: string | null; status?: string }>(
-    "/user/purchases/create",
-    body
-  )
+  api.post<PaymentInvoice>("/user/purchases/create", body)
+
+export const getInvoice = (id: number) => api.get<PaymentInvoice>(`/user/purchases/${id}`)
+
+export const cancelInvoice = (id: number) =>
+  api.post<PaymentInvoice>(`/user/purchases/${id}/cancel`)

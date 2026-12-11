@@ -6,6 +6,7 @@ import { getInvoices } from "@/api/endpoints/user";
 import type { PaymentInvoice } from "@/api/types";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useInfiniteSentinel } from "@/hooks/use-infinite-sentinel";
+import { useClientLayout } from "@/components/layout/AppLayout";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge/Badge";
 import { Pagination } from "@/components/ui/Pagination/Pagination";
@@ -64,19 +65,23 @@ function isConvertedPayment(p: PaymentInvoice): boolean {
 
 export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) => {
   const isMobile = useIsMobile();
+  const { showPayment } = useClientLayout();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parsePositivePage(searchParams.get("page"));
   const [pageDirection, setPageDirection] = useState(1);
+  // 用户取消的订单默认不显示。
+  const [showCancelled, setShowCancelled] = useState(false);
 
   // Mobile: paginated query
   const mobileQuery = useQuery({
-    queryKey: ["user-purchases", "mobile-page", page],
+    queryKey: ["user-purchases", "mobile-page", page, showCancelled],
     enabled: isMobile,
     queryFn: async () => {
       try {
         return await getInvoices({
           limit: PAGE_SIZE,
           offset: (page - 1) * PAGE_SIZE,
+          hide_cancelled: !showCancelled,
         });
       } catch {
         return { items: [], total: 0, limit: PAGE_SIZE, offset: 0, has_more: false };
@@ -87,7 +92,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
 
   // Desktop: dynamic batch infinite scroll
   const infiniteQuery = useInfiniteQuery({
-    queryKey: ["user-purchases", "infinite"],
+    queryKey: ["user-purchases", "infinite", showCancelled],
     enabled: !isMobile,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
@@ -95,6 +100,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
         return await getInvoices({
           limit: PAGE_SIZE,
           offset: pageParam,
+          hide_cancelled: !showCancelled,
         });
       } catch {
         return { items: [], total: 0, limit: PAGE_SIZE, offset: pageParam, has_more: false };
@@ -168,7 +174,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
         : p.user_svc_id
           ? `Оплата заказа #${p.user_svc_id}`
           : `Счёт #${p.id}`);
-    const payHref = p.payment_url || p.pay_url;
+    const payable = Boolean(p.payment_qr || p.payment_url || p.pay_url);
     const cur = p.currency || defaultCurrency;
     const converted = isConvertedPayment(p);
 
@@ -202,17 +208,16 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
             <Badge variant={meta.variant} size="sm" dot={meta.variant === "success"}>
               {meta.label}
             </Badge>
-            {p.status === "pending" && payHref && (
-              <a
-                href={payHref}
-                target="_blank"
-                rel="noopener noreferrer"
+            {p.status === "pending" && payable && (
+              <button
+                type="button"
                 className={styles.payLink}
                 title="Перейти к оплате"
+                onClick={() => showPayment(p)}
               >
                 <span>Оплатить</span>
                 <ExternalLink size={12} />
-              </a>
+              </button>
             )}
           </div>
         </div>
@@ -222,11 +227,24 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
 
   return (
     <section className={styles.sectionCard}>
-      <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>ИСТОРИЯ ПОКУПОК</h2>
-        <p className={styles.sectionSubtitle}>
-          Все ваши пополнения баланса и прямые оплаты заказов
-        </p>
+      <div className={styles.sectionHeadRow}>
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle}>ИСТОРИЯ ПОКУПОК</h2>
+          <p className={styles.sectionSubtitle}>
+            Все ваши пополнения баланса и прямые оплаты заказов
+          </p>
+        </div>
+        <button
+          type="button"
+          className={styles.filterToggle}
+          aria-pressed={showCancelled}
+          onClick={() => {
+            setShowCancelled((v) => !v);
+            if (page !== 1) handlePageChange(1);
+          }}
+        >
+          {showCancelled ? "Скрыть отменённые" : "Показать отменённые"}
+        </button>
       </div>
 
       {isLoading ? (

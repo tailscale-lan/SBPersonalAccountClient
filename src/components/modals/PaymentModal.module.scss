@@ -1,0 +1,71 @@
+@use "@/styles/variables" as *;
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.amount {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: $radius-lg;
+  background: #ffffff;
+
+  img {
+    display: block;
+    width: 240px;
+    height: 240px;
+    object-fit: contain;
+  }
+}
+
+.note {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+
+  &.failed {
+    color: var(--color-danger);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+
+  > * {
+    width: 100%;
+  }
+}

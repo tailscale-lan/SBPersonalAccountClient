@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { getProviders, createInvoice } from "@/api/endpoints/purchases";
 import { ApiError } from "@/api/client";
-import type { PaymentProvider } from "@/api/types";
+import type { PaymentInvoice, PaymentProvider } from "@/api/types";
 import { useAuth } from "@/hooks/use-auth";
 import { useBranding } from "@/hooks/use-branding";
 import { formatCurrency } from "@/lib/format";
@@ -27,9 +27,11 @@ export interface TopUpModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  // 打开支付窗口；返回 false 表示这笔支付没有二维码也没有支付链接。
+  onPayment: (payment: PaymentInvoice) => boolean;
 }
 
-export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSuccess }) => {
+export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSuccess, onPayment }) => {
   const { user } = useAuth();
   const { branding } = useBranding();
 
@@ -222,12 +224,8 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
         return_url: window.location.origin + window.location.pathname,
       });
 
-      const redirectUrl = res?.payment_url || res?.pay_url;
-      if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
-        toast.success("Переход на страницу оплаты...");
-        window.location.href = redirectUrl;
-      } else if (redirectUrl) {
-        toast.error("Некорректная ссылка на оплату");
+      if (onPayment(res)) {
+        onClose();
       } else {
         toast.success("Счёт на оплату создан!");
         onSuccess?.();

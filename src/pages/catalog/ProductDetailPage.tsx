@@ -103,7 +103,7 @@ export const ProductDetailPage: React.FC = () => {
   const qc = useQueryClient();
   const { user, isAuthenticated, refreshUser } = useAuth();
   const { branding } = useBranding();
-  const { openTopUp } = useClientLayout();
+  const { openTopUp, showPayment } = useClientLayout();
 
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [sliderOffset, setSliderOffset] = useState(0);
@@ -452,13 +452,7 @@ export const ProductDetailPage: React.FC = () => {
         });
 
         setCheckoutOpen(false);
-        const redirectUrl = payment.payment_url || payment.pay_url;
-        if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
-          toast.success("Переход на страницу оплаты...");
-          window.location.href = redirectUrl;
-        } else if (redirectUrl) {
-          toast.error("Некорректная ссылка на оплату");
-        } else {
+        if (!showPayment(payment)) {
           toast.success("Счёт создан, проверьте статус в личном кабинете");
           navigate("/profile");
         }
