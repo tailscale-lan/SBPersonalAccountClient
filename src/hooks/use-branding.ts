@@ -39,12 +39,13 @@ export interface StoreBranding {
   topup_default: number
 }
 
+// 后台品牌信息加载前不显示任何默认名称和 Logo，避免刷新时先露出程序本身的名字。
 export const DEFAULT_BRANDING: StoreBranding = {
-  name: SITE_TITLE_OVERRIDE || "SaviorBill Client",
-  logo_url: resolveAssetUrl(LOGO_URL_OVERRIDE) || "/unvi/logo_1x1_128.webp",
-  favicon_url: resolveAssetUrl(FAVICON_URL_OVERRIDE) || "/favicon.svg",
-  mascot_url: "/unvi/mascot/HelloMascotUNVI.webp",
-  mascot_not_found_url: "/unvi/mascot/NotFoundMascotUNVI.webp",
+  name: SITE_TITLE_OVERRIDE || "",
+  logo_url: resolveAssetUrl(LOGO_URL_OVERRIDE) || null,
+  favicon_url: resolveAssetUrl(FAVICON_URL_OVERRIDE) || null,
+  mascot_url: null,
+  mascot_not_found_url: null,
   catalog_banner_url: null,
   login_notice: null,
   currency: "CNY",
@@ -185,7 +186,8 @@ export function useBranding() {
     if (SITE_TITLE_OVERRIDE) {
       document.title = SITE_TITLE_OVERRIDE
     } else if (branding.name) {
-      document.title = `${branding.name} — Личный кабинет`
+      // 与容器启动时写进 index.html 的标题一致，加载完成后标题不再变化。
+      document.title = branding.name
     }
 
     if (branding.favicon_url) {
