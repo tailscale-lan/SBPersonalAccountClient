@@ -43,10 +43,11 @@ export async function confirmPasswordReset(
   code: string,
   new_password: string
 ): Promise<void> {
+  // 后端 PassResetConfirm 的字段名是 password（不是 new_password）。
   await api.post("/auth/password/reset/confirm", {
     email,
     code,
-    new_password,
+    password: new_password,
   })
 }
 
