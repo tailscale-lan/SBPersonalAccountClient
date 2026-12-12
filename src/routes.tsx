@@ -52,16 +52,6 @@ export const router = createBrowserRouter([
       </GuestRoute>
     ),
   },
-  {
-    path: "/claim",
-    element: (
-      <GuestRoute>
-        <Suspense fallback={<PageLoader />}>
-          <AuthPage initialMode="claim" />
-        </Suspense>
-      </GuestRoute>
-    ),
-  },
 
   // App Layout (Catalog is public for guests and users, Profile is protected)
   {

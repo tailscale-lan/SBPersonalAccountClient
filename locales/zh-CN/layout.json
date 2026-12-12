@@ -14,6 +14,8 @@
   "signIn": "登录",
   "signIn2": "登录账户",
   "signOut": "退出登录",
+  "soYouCanRecoverYourPasswordIfNeeded": "，以便需要时找回密码。",
   "support": "客服",
-  "telegramChannel": "Telegram 频道"
+  "telegramChannel": "Telegram 频道",
+  "verifyYourEmail": "请验证邮箱"
 }

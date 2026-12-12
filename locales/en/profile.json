@@ -201,9 +201,9 @@
   "uploadingAvatar": "Uploading avatar...",
   "usageInstructions": "Usage instructions",
   "usageINSTRUCTIONS": "USAGE INSTRUCTIONS",
+  "welcome": "Welcome, %{arg0}!",
   "withUsSince": "With us since",
   "yourNickname": "Your nickname",
   "yourPromoCode": "Your promo code",
-  "youWillNeedTheseCodesIfYouLose": "You will need these codes if you lose access to your phone",
-  "welcome2": "Welcome, @"
+  "youWillNeedTheseCodesIfYouLose": "You will need these codes if you lose access to your phone"
 }

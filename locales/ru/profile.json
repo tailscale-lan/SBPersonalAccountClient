@@ -201,9 +201,9 @@
   "uploadingAvatar": "Загрузка аватара...",
   "usageInstructions": "Инструкция по использованию",
   "usageINSTRUCTIONS": "ИНСТРУКЦИЯ ПО ИСПОЛЬЗОВАНИЮ",
+  "welcome": "Добро пожаловать, %{arg0}!",
   "withUsSince": "С нами с",
   "yourNickname": "Ваш никнейм",
   "yourPromoCode": "Ваш промо-код",
-  "youWillNeedTheseCodesIfYouLose": "Эти коды понадобятся при потере доступа к телефону",
-  "welcome2": "Добро пожаловать, @"
+  "youWillNeedTheseCodesIfYouLose": "Эти коды понадобятся при потере доступа к телефону"
 }

@@ -5,6 +5,7 @@ import { NavLink, Link } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
 import { useAuth } from "@/hooks/use-auth"
 import { useBranding } from "@/hooks/use-branding"
+import { displayName } from "@/lib/user"
 import { Logo } from "@/components/ui/Logo/Logo"
 import { formatCurrency } from "@/lib/format"
 import {
@@ -49,6 +50,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
   const balance = Number(user?.balance ?? 0)
   const bonusBalance = Number(user?.bonus_balance ?? 0)
   const currency = branding.currency || "RUB"
+  const userName = user ? displayName(user, branding.email_required) : ""
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -198,14 +200,14 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                   >
                     <div className={styles.avatar}>
                       {user.avatar_url ? (
-                        <img src={user.avatar_url} alt={user.login} className={styles.avatarImg} />
+                        <img src={user.avatar_url} alt={userName} className={styles.avatarImg} />
                       ) : (
                         <span className={styles.avatarInitials}>
-                          {user.login?.slice(0, 2).toUpperCase() || "U"}
+                          {userName.slice(0, 2).toUpperCase() || "U"}
                         </span>
                       )}
                     </div>
-                    <span className={styles.avatarLogin}>{user.login}</span>
+                    <span className={styles.avatarLogin}>{userName}</span>
                   </button>
 
                   <AnimatePresence>

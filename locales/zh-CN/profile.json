@@ -201,9 +201,9 @@
   "uploadingAvatar": "正在上传头像...",
   "usageInstructions": "使用说明",
   "usageINSTRUCTIONS": "使用说明",
+  "welcome": "欢迎，%{arg0}！",
   "withUsSince": "注册于",
   "yourNickname": "您的昵称",
   "yourPromoCode": "您的邀请码",
-  "youWillNeedTheseCodesIfYouLose": "手机丢失时需要用到这些备用码",
-  "welcome2": "欢迎，@"
+  "youWillNeedTheseCodesIfYouLose": "手机丢失时需要用到这些备用码"
 }
