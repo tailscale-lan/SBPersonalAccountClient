@@ -57,13 +57,14 @@ OG_IMAGE_ENV="${CLIENT_OG_IMAGE_URL:-}"
 sync_index_html() {
   [ -f "$TEMPLATE" ] || return 0
 
-  local api_name="" api_favicon="" api_logo="" api_desc=""
+  local api_name="" api_favicon="" api_logo="" api_desc="" fetched=1
   local branding_url="${CLIENT_BRANDING_URL:-http://billing:8000/api/v1/branding/client}"
 
   if [ -n "$branding_url" ]; then
     local json=""
     json=$(wget -qO- -T 3 "$branding_url" 2>/dev/null || true)
     if [ -n "$json" ] && command -v jq >/dev/null 2>&1; then
+      fetched=0
       api_name=$(printf '%s' "$json" | jq -r '.name // .shop_name // empty' 2>/dev/null || true)
       api_favicon=$(printf '%s' "$json" | jq -r '.favicon_url // empty' 2>/dev/null || true)
       api_logo=$(printf '%s' "$json" | jq -r '.logo_url // empty' 2>/dev/null || true)
@@ -71,10 +72,11 @@ sync_index_html() {
     fi
   fi
 
-  local final_title="${SITE_TITLE_ENV:-${api_name:-SaviorBill Client}}"
-  local final_desc="${SITE_DESC_ENV:-${api_desc:-${final_title} — Личный кабинет покупателя}}"
-  local final_favicon="${FAVICON_ENV:-${api_favicon:-/favicon.svg}}"
-  local final_og_image="${OG_IMAGE_ENV:-${LOGO_ENV:-${api_logo:-/unvi/logo_1x1_128.webp}}}"
+  # 拿不到后台品牌信息时留空，不用程序自带的名称和图标顶替。
+  local final_title="${SITE_TITLE_ENV:-$api_name}"
+  local final_desc="${SITE_DESC_ENV:-${api_desc:-$final_title}}"
+  local final_favicon="${FAVICON_ENV:-${api_favicon:-${api_logo:-data:,}}}"
+  local final_og_image="${OG_IMAGE_ENV:-${LOGO_ENV:-$api_logo}}"
 
   export SB_HTML_TITLE="$(escape_html_text "$final_title")"
   export SB_HTML_TITLE_ATTR="$(escape_html_attr "$final_title")"
@@ -112,16 +114,20 @@ sync_index_html() {
   else
     rm -f "$tmp_html"
   fi
+  return "$fetched"
 }
 
-sync_index_html || true
+synced=1
+sync_index_html && synced=0
 
-SYNC_INTERVAL="${CLIENT_BRANDING_SYNC_INTERVAL:-300}"
+# billing 往往比前台晚就绪：拿到品牌信息前每 5 秒重试，之后按间隔同步后台改动。
+SYNC_INTERVAL="${CLIENT_BRANDING_SYNC_INTERVAL:-60}"
 if [ -n "${CLIENT_BRANDING_URL:-http://billing:8000/api/v1/branding/client}" ] && [ "$SYNC_INTERVAL" -gt 0 ] 2>/dev/null; then
   (
     while true; do
-      sleep "$SYNC_INTERVAL"
-      sync_index_html >/dev/null 2>&1 || true
+      if [ "$synced" -eq 0 ]; then sleep "$SYNC_INTERVAL"; else sleep 5; fi
+      synced=1
+      sync_index_html >/dev/null 2>&1 && synced=0
     done
   ) >/dev/null 2>&1 &
 fi
