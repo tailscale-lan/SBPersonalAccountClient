@@ -1,6 +1,7 @@
 import { api } from "@/api/client"
 import { resolveAssetUrl } from "@/config/env"
 import type { PaymentInvoice, PaymentProvider } from "@/api/types"
+import { payDevice } from "@/lib/device"
 
 export interface CreateInvoiceBody {
   amount?: number
@@ -30,8 +31,15 @@ export const createInvoice = (
   body: CreateInvoiceBody,
   options?: { idempotencyKey?: string }
 ) =>
-  api.post<PaymentInvoice>("/user/purchases/create", body, {
+  api.post<PaymentInvoice>("/user/purchases/create", { ...body, device: payDevice() }, {
     headers: options?.idempotencyKey
       ? { "Idempotency-Key": options.idempotencyKey }
       : undefined,
   })
+
+// 让后端去网关查单（不等回调）；同一账单 10 秒内只真正查一次。
+export const checkInvoice = (id: number) =>
+  api.post<PaymentInvoice>(`/user/purchases/${id}/check`)
+
+export const cancelInvoice = (id: number) =>
+  api.post<PaymentInvoice>(`/user/purchases/${id}/cancel`)

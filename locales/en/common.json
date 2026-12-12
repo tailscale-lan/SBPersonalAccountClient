@@ -33,8 +33,6 @@
   "topUpBalance": "Top up balance",
   "tryReloadingThePage": "Try reloading the page.",
   "unknownOS": "Unknown OS",
-  "invalidPaymentLink": "Invalid payment link",
-  "openingThePaymentPage": "Opening the payment page...",
   "linkExpiredOrNotFound": "The link has expired or was not found",
   "failedToOpenLinkRefresh": "Could not open the link. Try refreshing the page.",
   "openingPage": "Opening the page...",
@@ -46,5 +44,12 @@
   "description": "Description",
   "sum": "Amount",
   "status": "Status",
-  "navigation": "Navigation"
+  "navigation": "Navigation",
+  "amountForThisPaymentMethodTo": "Amount for this payment method: %{arg0} to %{arg1}",
+  "invoice": "%{arg0} · Invoice #%{arg1}",
+  "invoiceCancelled": "Invoice cancelled",
+  "maximumAmountForThisPaymentMethod": "Maximum amount for this payment method: %{arg0}",
+  "minimumAmountForThisPaymentMethod": "Minimum amount for this payment method: %{arg0}",
+  "refundInProgress": "Refund in progress",
+  "invalidPaymentLink": "Invalid payment link"
 }

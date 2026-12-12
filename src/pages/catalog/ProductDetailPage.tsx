@@ -121,7 +121,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const qc = useQueryClient();
   const { user, isAuthenticated, refreshUser } = useAuth();
   const { branding } = useBranding();
-  const { openTopUp } = useClientLayout();
+  const { openTopUp, showPayment } = useClientLayout();
 
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -476,12 +476,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         providerIdempotencyRef.current = null;
         setCheckoutSubmitLabel(tr("profile:preparingPaymentLink"));
         const ready = await waitForPaymentUrl(payment.id, payment);
-        const redirectUrl = ready.payment_url || ready.pay_url;
-        if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
-          setCheckoutOpen(false);
-          toast.success(tr("common:openingThePaymentPage"));
-          window.location.href = redirectUrl;
-        } else {
+        setCheckoutOpen(false);
+        if (!showPayment(ready, service.name)) {
           toast.error(tr("common:invalidPaymentLink"));
         }
       }

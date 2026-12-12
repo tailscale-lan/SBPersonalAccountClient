@@ -2,15 +2,19 @@ import { translate } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
+import { ApiError } from "@/api/client";
 import { getService as getCatalogService } from "@/api/endpoints/catalog";
+import { cancelInvoice } from "@/api/endpoints/purchases";
 import { getInvoices, getPaymentById, getServiceById } from "@/api/endpoints/user";
 import { useClientLayout } from "@/components/layout/AppLayout";
 import type { PaymentInvoice } from "@/api/types";
 import { useIdemAlias } from "@/hooks/use-idem-alias";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useInfiniteSentinel } from "@/hooks/use-infinite-sentinel";
+import { paymentTitle } from "@/components/modals/PaymentModal";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge/Badge";
 import { Button } from "@/components/ui/Button/Button";
@@ -54,11 +58,14 @@ const STATUS_META: Record<
   succeeded: { get label() { return translate("profile:paid") }, variant: "success" },
   pending: { get label() { return translate("profile:awaitingPayment") }, variant: "warning" },
   wait: { get label() { return translate("profile:processing") }, variant: "warning" },
+  review: { get label() { return translate("profile:underReview") }, variant: "warning" },
+  refunding: { get label() { return translate("common:refundInProgress") }, variant: "muted" },
   refunded: { get label() { return translate("profile:refund") }, variant: "muted" },
   failed: { get label() { return translate("profile:error") }, variant: "danger" },
   cancelled: { get label() { return translate("profile:cancelled") }, variant: "muted" },
   expired: { get label() { return translate("profile:expired") }, variant: "muted" },
 };
+
 
 function parsePositivePage(raw: string | null): number {
   const n = Number.parseInt(raw || "1", 10);
@@ -89,7 +96,7 @@ const LINKED_SERVICE_STATUS: Record<
 };
 
 export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) => {
-  const { eventsConnected } = useClientLayout()
+  const { eventsConnected, showPayment } = useClientLayout()
   const { t: tr } = useTranslation()
   const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -98,16 +105,37 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
   const selectedPaymentId = /^\d+$/.test(rawIdParam) ? Number(rawIdParam) : null;
   const alias = useIdemAlias("payments", Boolean(rawIdParam));
   const [pageDirection, setPageDirection] = useState(1);
+  // 用户取消的订单默认不显示。
+  const [showCancelled, setShowCancelled] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<PaymentInvoice | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const qc = useQueryClient();
+
+  const confirmCancel = async () => {
+    if (!cancelTarget) return;
+    try {
+      setCancelling(true);
+      await cancelInvoice(cancelTarget.id);
+      toast.success(tr("common:invoiceCancelled"));
+      setCancelTarget(null);
+      await qc.invalidateQueries({ queryKey: ["user-purchases"] });
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.detail : tr("profile:couldNotCancelTheInvoice"));
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   // Mobile: paginated query
   const mobileQuery = useQuery({
-    queryKey: ["user-purchases", "mobile-page", page],
+    queryKey: ["user-purchases", "mobile-page", page, showCancelled],
     enabled: isMobile,
     queryFn: async () => {
       try {
         return await getInvoices({
           limit: PAGE_SIZE,
           offset: (page - 1) * PAGE_SIZE,
+          hide_cancelled: !showCancelled,
         });
       } catch {
         return { items: [], total: 0, limit: PAGE_SIZE, offset: 0, has_more: false };
@@ -118,7 +146,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
 
   // Desktop: dynamic batch infinite scroll
   const infiniteQuery = useInfiniteQuery({
-    queryKey: ["user-purchases", "infinite"],
+    queryKey: ["user-purchases", "infinite", showCancelled],
     enabled: !isMobile,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
@@ -126,6 +154,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
         return await getInvoices({
           limit: PAGE_SIZE,
           offset: pageParam,
+          hide_cancelled: !showCancelled,
         });
       } catch {
         return { items: [], total: 0, limit: PAGE_SIZE, offset: pageParam, has_more: false };
@@ -258,8 +287,9 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
         variant: "muted" as const,
       }
     : null;
-  const detailPayHref =
-    detailPayment?.payment_url || detailPayment?.pay_url || null;
+  const detailPayable = Boolean(
+    detailPayment?.payment_qr || detailPayment?.payment_url || detailPayment?.pay_url
+  );
 
   const handlePageChange = (nextPage: number) => {
     setPageDirection(nextPage >= page ? 1 : -1);
@@ -277,14 +307,8 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
       label: p.status,
       variant: "muted" as const,
     };
-    const targetLabel =
-      p.description ||
-      (p.target === "balance"
-        ? tr("modals:balanceTopUp")
-        : p.user_svc_id
-          ? tr("modals:paymentForOrder", { arg0: p.user_svc_id })
-          : tr("modals:bill", { arg0: p.id }));
-    const payHref = p.payment_url || p.pay_url;
+    const targetLabel = paymentTitle(p);
+    const payable = Boolean(p.payment_qr || p.payment_url || p.pay_url);
     const cur = p.currency || defaultCurrency;
     const converted = isConvertedPayment(p);
 
@@ -331,18 +355,29 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
             <Badge variant={meta.variant} size="sm" dot={meta.variant === "success"}>
               {meta.label}
             </Badge>
-            {p.status === "pending" && payHref && (
-              <a
-                href={payHref}
-                target="_blank"
-                rel="noopener noreferrer"
+            {p.status === "pending" && (
+              <button
+                type="button"
+                className={styles.cancelLink}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCancelTarget(p);
+                }}
+              >{tr("profile:cancel")}</button>
+            )}
+            {p.status === "pending" && payable && (
+              <button
+                type="button"
                 className={styles.payLink}
                 title={tr("profile:goToPayment")}
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  showPayment(p, targetLabel);
+                }}
               >
                 <span>{tr("profile:pay")}</span>
                 <ExternalLink size={12} />
-              </a>
+              </button>
             )}
           </div>
         </div>
@@ -353,11 +388,22 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
   return (
     <>
     <section className={styles.sectionCard}>
-      <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>{tr("profile:paymentHistory")}</h2>
-        <p className={styles.sectionSubtitle}>
-          {tr("profile:allYourBalanceTopUpsAndDirectOrder")}
-        </p>
+      <div className={styles.sectionHeadRow}>
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle}>{tr("profile:paymentHistory")}</h2>
+          <p className={styles.sectionSubtitle}>{tr("profile:allYourBalanceTopUpsAndDirectOrder")}</p>
+        </div>
+        <button
+          type="button"
+          className={styles.filterToggle}
+          aria-pressed={showCancelled}
+          onClick={() => {
+            setShowCancelled((v) => !v);
+            if (page !== 1) handlePageChange(1);
+          }}
+        >
+          {showCancelled ? tr("profile:hideCancelled") : tr("profile:showCancelled")}
+        </button>
       </div>
 
       {isLoading ? (
@@ -427,6 +473,20 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
           )}
         </div>
       )}
+
+      <Modal
+        isOpen={cancelTarget !== null}
+        onClose={() => setCancelTarget(null)}
+        title={tr("profile:cancelINVOICE")}
+        subtitle={cancelTarget ? tr("common:invoice", { arg0: paymentTitle(cancelTarget), arg1: cancelTarget.id }) : undefined}
+        maxWidth={400}
+      >
+        <p className={styles.cancelText}>{tr("profile:thisInvoiceWillNoLongerAcceptPaymentsIf")}</p>
+        <div className={styles.cancelActions}>
+          <Button variant="ghost" onClick={() => setCancelTarget(null)}>{tr("profile:no")}</Button>
+          <Button variant="danger" loading={cancelling} onClick={confirmCancel}>{tr("profile:cancelInvoice")}</Button>
+        </div>
+      </Modal>
     </section>
 
     <Modal
@@ -512,20 +572,19 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
 
                     {detailPayment.status === "pending" && (
                       <div className={styles.detailNotice}>
-                        {detailPayHref ? (
+                        {detailPayable ? (
                           <>
                             <span>
                               {tr("profile:ifAlreadyPaidAutoUpdate")}
                             </span>
-                            <a
-                              href={detailPayHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              type="button"
                               className={styles.payLink}
+                              onClick={() => showPayment(detailPayment)}
                             >
                               <span>{tr("profile:goToPayment")}</span>
                               <ExternalLink size={12} />
-                            </a>
+                            </button>
                           </>
                         ) : (
                           <>

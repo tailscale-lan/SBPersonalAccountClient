@@ -9,7 +9,7 @@ import {
   newIdemKey,
   waitForPaymentUrl,
 } from "@/lib/async-operations";
-import type { PaymentProvider } from "@/api/types";
+import type { PaymentInvoice, PaymentProvider } from "@/api/types";
 import { useAuth } from "@/hooks/use-auth";
 import { useBranding } from "@/hooks/use-branding";
 import { formatCurrency } from "@/lib/format";
@@ -19,6 +19,8 @@ import {
   getProviderFeeInfo,
   groupPaymentProviders,
   roundToNiceAmount,
+  providerAllowsAmount,
+  providerLimitText,
 } from "@/lib/payment-providers";
 import { Modal } from "@/components/ui/Modal/Modal";
 import { Button } from "@/components/ui/Button/Button";
@@ -33,9 +35,11 @@ export interface TopUpModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  // 打开支付窗口；返回 false 表示这笔支付没有二维码也没有支付链接。
+  onPayment: (payment: PaymentInvoice) => boolean;
 }
 
-export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose }) => {
+export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onPayment }) => {
   const { t: tr } = useTranslation()
   const { user } = useAuth();
   const { branding } = useBranding();
@@ -107,6 +111,11 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose }) => {
     () => calculateTopUpPreview(validAmount, activeCurrency, brandCurrency, activeProvider),
     [validAmount, activeCurrency, brandCurrency, activeProvider]
   );
+
+  // 超出渠道单笔限额时提示并禁止提交，免得下单后才被网关拒绝。
+  const outOfLimit =
+    Boolean(activeProvider) && validAmount > 0 && !providerAllowsAmount(activeProvider!, preview.baseCredit);
+  const limitText = activeProvider ? providerLimitText(activeProvider, brandCurrency) : "";
 
   const convertInputOnCurrencySwitch = (
     prevCurrency: string,
@@ -218,6 +227,10 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose }) => {
       toast.error(tr("modals:selectAPaymentMethod"));
       return;
     }
+    if (outOfLimit) {
+      toast.error(limitText);
+      return;
+    }
 
     const signature = `topup:${activeProvider.slug}:${activeCurrency}:${numAmount}:${activeCurrency.toUpperCase() !== brandCurrency.toUpperCase()}`;
     if (!submitIdemRef.current || submitIdemRef.current.signature !== signature) {
@@ -243,10 +256,8 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose }) => {
       submitIdemRef.current = null;
       setSubmittingText(tr("profile:preparingPaymentLink"));
       const ready = await waitForPaymentUrl(res.id, res);
-      const redirectUrl = ready.payment_url || ready.pay_url;
-      if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
-        toast.success(tr("common:openingThePaymentPage"));
-        window.location.href = redirectUrl;
+      if (onPayment(ready)) {
+        onClose();
       } else {
         toast.error(tr("common:invalidPaymentLink"));
       }
@@ -305,6 +316,8 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose }) => {
             placeholder={tr("modals:orEnterYourOwnAmount")}
             rightSlot={<span className={styles.currencyTag}>{activeCurrency}</span>}
           />
+
+          {outOfLimit && <div className={styles.limitHint}>{limitText}</div>}
 
           {validAmount > 0 && (preview.isForeign || preview.feePercent > 0) && (
             <div className={styles.conversionHint}>
@@ -420,7 +433,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose }) => {
           variant="gradient"
           size="lg"
           loading={submitting}
-          disabled={!activeProvider || sortedProviders.length === 0}
+          disabled={!activeProvider || sortedProviders.length === 0 || outOfLimit}
           className={styles.submitBtn}
           icon={<ArrowRight size={17} />}
           iconPosition="right"
