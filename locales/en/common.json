@@ -29,7 +29,6 @@
   "topUpBalance": "Top up balance",
   "tryReloadingThePage": "Try reloading the page.",
   "unknownOS": "Unknown OS",
-  "account": "%{arg0} — Account",
   "invalidPaymentLink": "Invalid payment link",
   "openingThePaymentPage": "Opening the payment page..."
 }
