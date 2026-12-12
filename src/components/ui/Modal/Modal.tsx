@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls, type PanInfo } from "motion/react";
@@ -37,6 +38,7 @@ export const Modal: React.FC<ModalProps> = ({
   showCloseButton = true,
   variant = "default",
 }) => {
+  const { t: tr } = useTranslation()
   const isMobile = useIsMobile();
   const isMobileSheet = variant === "sheet" && isMobile;
   const dragControls = useDragControls();
@@ -176,7 +178,7 @@ export const Modal: React.FC<ModalProps> = ({
                     type="button"
                     className={styles.closeBtn}
                     onClick={onClose}
-                    aria-label="Закрыть"
+                    aria-label={tr("common:close")}
                   >
                     <X size={18} />
                   </button>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useState } from "react";
 import type { ServiceAttachment } from "@/api/types";
 import { Play } from "lucide-react";
@@ -16,6 +17,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   items,
   onOpen,
 }) => {
+  const { t: tr } = useTranslation()
   const [page, setPage] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = items.length;
@@ -43,7 +45,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   return (
     <section
       className={styles.gallery}
-      aria-label="Галерея товара"
+      aria-label={tr("catalog:productGallery")}
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") setPaused(true);
       }}
@@ -73,8 +75,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                     tabIndex={pageIdx === safePage ? 0 : -1}
                     aria-label={
                       isVideo
-                        ? `Открыть видео ${actualIdx + 1}`
-                        : `Открыть изображение ${actualIdx + 1}`
+                        ? tr("catalog:openVideoNumber", { arg0: actualIdx + 1 })
+                        : tr("catalog:openImageNumber", { arg0: actualIdx + 1 })
                     }
                     onClick={() => onOpen(actualIdx)}
                   >
@@ -93,7 +95,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                     ) : (
                       <img
                         src={item.url}
-                        alt={item.name || `Скриншот ${actualIdx + 1}`}
+                        alt={item.name || tr("catalog:screenshotNumber", { arg0: actualIdx + 1 })}
                         className={styles.thumbImg}
                         loading="lazy"
                       />
@@ -110,7 +112,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
         <div
           className={styles.progressRow}
           role="tablist"
-          aria-label="Страницы галереи"
+          aria-label={tr("catalog:galleryPages")}
         >
           {pages.map((_, idx) => {
             const isActive = idx === safePage;
@@ -121,7 +123,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                aria-label={`Страница ${idx + 1}`}
+                aria-label={tr("catalog:pageNumber", { arg0: idx + 1 })}
                 className={clsx(
                   styles.progressSegment,
                   isActive && styles.progressSegmentActive

@@ -1,3 +1,4 @@
+import { translate } from "@/i18n"
 export type NotificationCategory = "payment" | "order" | "operation" | "system"
 
 export interface AppNotification {
@@ -196,11 +197,11 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: target === "balance" ? "Баланс пополнен" : "Платёж оплачен",
+        title: target === "balance" ? translate("profile:balanceToppedUp") : translate("profile:paymentPaid"),
         body:
           target === "balance"
-            ? `Платёж #${paymentId} успешно оплачен, средства зачислены на баланс.`
-            : `Платёж #${paymentId} оплачен. Товар появится на странице заказа.`,
+            ? translate("profile:notifBalancePaid", { arg0: paymentId })
+            : translate("profile:notifOrderPaid", { arg0: paymentId }),
         link,
       }
     }
@@ -208,8 +209,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Ошибка платежа",
-        body: `Не удалось провести платёж #${paymentId}.`,
+        title: translate("profile:paymentError"),
+        body: translate("profile:notifPaymentFailed", { arg0: paymentId }),
         link,
       }
     }
@@ -217,8 +218,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Платёж отменён",
-        body: `Платёж #${paymentId} был отменён.`,
+        title: translate("profile:paymentCancelled"),
+        body: translate("profile:notifPaymentCancelled", { arg0: paymentId }),
         link,
       }
     }
@@ -226,8 +227,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Платёж на проверке",
-        body: `Платёж #${paymentId} требует ручной проверки администратором.`,
+        title: translate("profile:paymentInReview"),
+        body: translate("profile:notifPaymentReview", { arg0: paymentId }),
         link,
       }
     }
@@ -235,8 +236,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Оформляется возврат",
-        body: `Возврат по платежу #${paymentId} в обработке.`,
+        title: translate("profile:refundInProgress"),
+        body: translate("profile:notifRefunding", { arg0: paymentId }),
         link,
       }
     }
@@ -244,8 +245,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Возврат выполнен",
-        body: `Средства по платежу #${paymentId} возвращены.`,
+        title: translate("profile:refundCompleted"),
+        body: translate("profile:notifRefunded", { arg0: paymentId }),
         link,
       }
     }
@@ -262,8 +263,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Услуга готова",
-        body: `Заказ #${orderId} активирован и готов к использованию.`,
+        title: translate("profile:serviceReady"),
+        body: translate("profile:notifOrderActive", { arg0: orderId }),
         link,
       }
     }
@@ -271,8 +272,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Ошибка выдачи",
-        body: `Заказ #${orderId} не удалось выдать. Средства будут возвращены автоматически.`,
+        title: translate("profile:deliveryError"),
+        body: translate("profile:notifOrderFailed", { arg0: orderId }),
         link,
       }
     }
@@ -280,8 +281,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Услуга заморожена",
-        body: `Заказ #${orderId} переведён в заморозку.`,
+        title: translate("profile:serviceFrozen"),
+        body: translate("profile:notifOrderFrozen", { arg0: orderId }),
         link,
       }
     }
@@ -289,8 +290,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Услуга остановлена",
-        body: `Заказ #${orderId} остановлен.`,
+        title: translate("profile:serviceStopped"),
+        body: translate("profile:notifOrderStopped", { arg0: orderId }),
         link,
       }
     }
@@ -298,8 +299,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Срок услуги истёк",
-        body: `Срок действия заказа #${orderId} закончился.`,
+        title: translate("profile:serviceExpiredTitle"),
+        body: translate("profile:notifOrderExpired", { arg0: orderId }),
         link,
       }
     }
@@ -307,8 +308,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Заказ отменён",
-        body: `Заказ #${orderId} был отменён.`,
+        title: translate("profile:orderCancelled"),
+        body: translate("profile:notifOrderCancelled", { arg0: orderId }),
         link,
       }
     }
@@ -332,15 +333,15 @@ export function notificationFromAccountEvent(
           : null
     const title =
       status === "review"
-        ? "Операция на проверке"
+        ? translate("profile:operationInReview")
         : status === "cancelled"
-          ? "Операция отменена"
-          : "Операция не выполнена"
+          ? translate("profile:operationCancelled")
+          : translate("profile:operationFailed")
     return {
       id: `operation:${operationId}:${status}`,
       category: "operation",
       title,
-      body: errorMessage || errorCode || "Повторите попытку позже или обратитесь в поддержку.",
+      body: errorMessage || errorCode || translate("profile:tryLaterOrSupport"),
       link,
     }
   }

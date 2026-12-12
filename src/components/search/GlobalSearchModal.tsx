@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
@@ -69,6 +70,7 @@ function productThumbUrl(service: CatalogService): string | null {
 }
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose }) => {
+  const { t: tr } = useTranslation()
   const navigate = useNavigate();
   const { branding } = useBranding();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -219,7 +221,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
-        aria-label="Поиск по каталогу и товарам"
+        aria-label={tr("catalog:searchCatalogAndProducts")}
       >
         <div className={styles.searchRow}>
           <Search size={19} className={styles.searchIcon} aria-hidden="true" />
@@ -233,8 +235,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Поиск по каталогу и товарам..."
-            aria-label="Поиск по каталогу и товарам"
+            placeholder={tr("catalog:searchCatalogAndProductsDots")}
+            aria-label={tr("catalog:searchCatalogAndProducts")}
             role="combobox"
             aria-expanded={hasAnyResults}
             aria-controls="global-search-results"
@@ -246,7 +248,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
             spellCheck={false}
           />
           {(isDebouncing || productsQuery.isFetching) && (
-            <span className={styles.searching} aria-label="Поиск..." />
+            <span className={styles.searching} aria-label={tr("catalog:searching")} />
           )}
           {query && (
             <button
@@ -257,7 +259,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
                 setActiveIndex(0);
                 inputRef.current?.focus();
               }}
-              aria-label="Очистить поисковый запрос"
+              aria-label={tr("catalog:clearSearchQuery")}
             >
               <X size={16} />
             </button>
@@ -269,16 +271,16 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
           className={styles.results}
           id="global-search-results"
           role="listbox"
-          aria-label="Результаты поиска"
+          aria-label={tr("catalog:searchResults")}
         >
           {!isSearchActive && (
             <div className={styles.initialState}>
               <p className={styles.hint}>
-                Введите минимум 2 символа, чтобы найти каталог или товар
+                {tr("catalog:minTwoChars")}
               </p>
               {rootCategories.length > 0 && (
                 <div className={styles.quickSection}>
-                  <span className={styles.groupTitle}>Разделы каталога</span>
+                  <span className={styles.groupTitle}>{tr("catalog:catalogSections")}</span>
                   <div className={styles.quickChips}>
                     {rootCategories.map((cat) => (
                       <button
@@ -304,7 +306,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
           {isSearchActive && categoryMatches.length > 0 && (
             <div className={styles.group}>
               <div className={styles.groupHeader}>
-                <span className={styles.groupTitle}>Каталоги</span>
+                <span className={styles.groupTitle}>{tr("catalog:catalogs")}</span>
                 <span className={styles.groupCount}>{categoryMatches.length}</span>
               </div>
               {categoryMatches.map((cat) => {
@@ -349,10 +351,10 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
           {isSearchActive && (
             <div className={styles.group}>
               <div className={styles.groupHeader}>
-                <span className={styles.groupTitle}>Товары</span>
+                <span className={styles.groupTitle}>{tr("catalog:products")}</span>
                 {productTotal > productMatches.length && (
                   <span className={styles.groupCount}>
-                    {productMatches.length} из {productTotal}
+                    {productMatches.length} {tr("ui:of")} {productTotal}
                   </span>
                 )}
               </div>
@@ -373,13 +375,13 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
 
               {productsQuery.isError && !isProductsLoading && (
                 <div className={styles.errorState}>
-                  <span>Не удалось выполнить поиск по товарам</span>
+                  <span>{tr("catalog:searchFailed")}</span>
                   <button
                     type="button"
                     className={styles.retryBtn}
                     onClick={() => void productsQuery.refetch()}
                   >
-                    Повторить
+                    {tr("common:retry")}
                   </button>
                 </div>
               )}
@@ -427,7 +429,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
                       </span>
                       <span className={styles.productRight}>
                         <span className={styles.productPrice}>
-                          {svc.price_type === "tiered" ? "от " : ""}
+                          {svc.price_type === "tiered" ? tr("profile:fromDate") : ""}
                           {formatCurrency(svc.price, svc.currency || currency)}
                         </span>
                         <span
@@ -436,7 +438,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
                             svc.out_of_stock ? styles.stockOut : styles.stockIn
                           )}
                         >
-                          {svc.out_of_stock ? "Нет в наличии" : "В наличии"}
+                          {svc.out_of_stock ? tr("catalog:outOfStock") : tr("common:inStock")}
                         </span>
                       </span>
                     </Link>
@@ -448,7 +450,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
                 !productsQuery.isError &&
                 productMatches.length === 0 &&
                 categoryMatches.length > 0 && (
-                  <div className={styles.emptyGroup}>Товары не найдены</div>
+                  <div className={styles.emptyGroup}>{tr("catalog:noProductsFound")}</div>
                 )}
             </div>
           )}
@@ -456,9 +458,9 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
           {showEmpty && (
             <div className={styles.emptyState}>
               <Search size={24} className={styles.emptyIcon} />
-              <h3 className={styles.emptyTitle}>Ничего не найдено</h3>
+              <h3 className={styles.emptyTitle}>{tr("profile:nothingFound")}</h3>
               <p className={styles.emptyText}>
-                Проверьте запрос или попробуйте другое название
+                {tr("catalog:checkQueryOrOtherName")}
               </p>
             </div>
           )}
@@ -469,11 +471,11 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
             <span className={styles.hintItem}>
               <kbd className={styles.kbd}>↑</kbd>
               <kbd className={styles.kbd}>↓</kbd>
-              выбрать
+              {tr("catalog:hintSelect")}
             </span>
             <span className={styles.hintItem}>
               <kbd className={styles.kbd}>Enter</kbd>
-              открыть
+              {tr("catalog:hintOpen")}
             </span>
           </div>
           {isSearchActive && (categoryMatches.length > 0 || productMatches.length > 0) && (
@@ -482,7 +484,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
               className={styles.allResultsLink}
               onClick={onClose}
             >
-              <span>Показать все результаты</span>
+              <span>{tr("catalog:showAllResults")}</span>
               <ArrowRight size={14} />
             </Link>
           )}

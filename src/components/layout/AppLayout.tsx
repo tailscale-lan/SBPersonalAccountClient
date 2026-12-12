@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { createContext, useContext, useState } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
@@ -32,6 +33,7 @@ function transitionGroupKey(pathname: string): string {
 export const useClientLayout = () => useContext(ClientLayoutContext)
 
 export const AppLayout: React.FC = () => {
+  const { t: tr } = useTranslation()
   const [topUpOpen, setTopUpOpen] = useState(false)
   const [promoOpen, setPromoOpen] = useState(false)
   const qc = useQueryClient()
@@ -71,8 +73,7 @@ export const AppLayout: React.FC = () => {
           <div className={styles.footerCard}>
             <div className={styles.footerBrand}>
               <div className={styles.copyright}>
-                © {new Date().getFullYear()} {branding.name}. Все права защищены.
-              </div>
+                © {new Date().getFullYear()} {branding.name}{tr("layout:allRightsReserved")}</div>
               <span className={styles.footerSep} aria-hidden="true">·</span>
               <a
                 href="https://saviorbill.com"
@@ -80,7 +81,7 @@ export const AppLayout: React.FC = () => {
                 rel="noopener noreferrer"
                 className={styles.poweredBy}
               >
-                <span>Работает на</span>
+                <span>{tr("layout:poweredBy")}</span>
                 <span className={styles.poweredUnderline}>
                   <span className={styles.poweredBrand}>SaviorBill</span>
                 </span>
@@ -98,9 +99,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Telegram канал
-                </a>
+                >{tr("layout:telegramChannel")}</a>
               )}
               {branding.telegram_chat && (
                 <a
@@ -108,9 +107,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Чат
-                </a>
+                >{tr("layout:chat")}</a>
               )}
               {branding.discord_link && (
                 <a
@@ -118,9 +115,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Discord
-                </a>
+                >{tr("layout:discord")}</a>
               )}
               {branding.support_link && (
                 <a
@@ -128,9 +123,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Поддержка
-                </a>
+                >{tr("layout:support")}</a>
               )}
             </div>
           </div>

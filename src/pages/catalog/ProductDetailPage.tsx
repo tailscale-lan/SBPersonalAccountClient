@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useState, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,7 +85,7 @@ interface FlatTier extends ServiceTier {
 const getErrMsg = (err: unknown, fallback: string) => {
   const raw = err instanceof ApiError ? err.detail : err instanceof Error ? err.message : fallback;
   if (raw === "promo code is invalid" || raw === "promo code not found") {
-    return "Промокод недействителен или не найден";
+    return translate("catalog:thePromoCodeIsInvalidOrNotFound");
   }
   return raw;
 };
@@ -112,6 +114,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   service,
   catalog,
 }) => {
+  const { t: tr } = useTranslation()
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
@@ -156,15 +159,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const breadcrumbs = useMemo<BreadcrumbItem[]>(() => {
     const items: BreadcrumbItem[] = [
-      { label: "Главная", to: "/" },
-      { label: "Каталог", to: "/catalog" },
+      { label: tr("common:home"), to: "/" },
+      { label: tr("common:catalog"), to: "/catalog" },
     ];
     if (catalog) {
       items.push({ label: catalog.name, to: catalogPathUrl(catalog.slug) });
     }
     items.push({ label: service.name });
     return items;
-  }, [catalog, service.name]);
+  }, [catalog, service.name, tr]);
 
   const attachments: ServiceAttachment[] = useMemo(
     () => service.attachments || [],
@@ -307,7 +310,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     if (discountAmount > 0) {
       setDiscountAmount(0);
       setPromoSuccessMsg("");
-      toast.info("Параметры услуги изменены. Примените промокод повторно.");
+      toast.info(tr("catalog:theServiceParametersHaveChangedApplyThePromo"));
     }
   };
   const userBalance = Number(user?.balance ?? 0);
@@ -333,17 +336,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       if (res.valid && res.discount > 0) {
         setDiscountAmount(Number(res.discount));
         const formattedDiscount = formatCurrency(res.discount, currency);
-        setPromoSuccessMsg(`Скидка ${formattedDiscount} применена!`);
-        toast.success(`Промокод применен: -${formattedDiscount}`);
+        setPromoSuccessMsg(tr("catalog:discountApplied", { arg0: formattedDiscount }));
+        toast.success(tr("catalog:promoCodeApplied", { arg0: formattedDiscount }));
       } else {
         setDiscountAmount(0);
         setPromoSuccessMsg("");
-        toast.error(res.reason || "Промокод не дает скидку на этот товар");
+        toast.error(res.reason || tr("catalog:thePromoCodeGivesNoDiscountOnThis"));
       }
     } catch (err) {
       setDiscountAmount(0);
       setPromoSuccessMsg("");
-      toast.error(getErrMsg(err, "Неверный или недействительный промокод"));
+      toast.error(getErrMsg(err, tr("catalog:invalidPromoCode")));
     } finally {
       setCheckingPromo(false);
     }
@@ -351,14 +354,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const validateCheckoutReady = (): boolean => {
     if (!isAuthenticated) {
-      toast.info("Войдите в аккаунт для оформления заказа");
+      toast.info(tr("catalog:signInToPlaceAnOrder"));
       const from = encodeURIComponent(location.pathname + location.search);
       navigate(`/login?from=${from}`);
       return false;
     }
 
     if (!acceptedTerms) {
-      toast.error("Необходимо принять условия соглашения");
+      toast.error(tr("catalog:youMustAcceptTheTerms"));
       return false;
     }
 
@@ -370,14 +373,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         effectiveCustomAmount < customMin ||
         effectiveCustomAmount > customMax
       ) {
-        toast.error(`Введите сумму от ${customMin} до ${customMax} ${currency}`);
+        toast.error(tr("catalog:enterAnAmountFromTo", { arg0: customMin, arg1: customMax, arg2: currency }));
         return false;
       }
       if (customStep > 0) {
         const diff = Math.abs(effectiveCustomAmount - customMin);
         const remainder = diff % customStep;
         if (remainder > 1e-6 && Math.abs(remainder - customStep) > 1e-6) {
-          toast.error(`Сумма должна быть кратна шагу ${customStep}`);
+          toast.error(tr("catalog:theAmountMustBeAMultipleOfStep", { arg0: customStep }));
           return false;
         }
       }
@@ -416,13 +419,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
       if (selectedMethod === "balance") {
         if (!canPayFromBalance) {
-          toast.error("Недостаточно средств на балансе. Пополните счёт или выберите прямую оплату.");
+          toast.error(tr("catalog:insufficientBalanceTopUpYourAccountOrChoose"));
           setCheckoutOpen(false);
           openTopUp();
           return;
         }
 
-        setCheckoutSubmitLabel("Оформляем заказ…");
+        setCheckoutSubmitLabel(tr("profile:placingOrder"));
         if (
           !purchaseIdempotencyRef.current ||
           purchaseIdempotencyRef.current.payload !== payloadKey
@@ -440,7 +443,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         });
         purchaseIdempotencyRef.current = null;
 
-        toast.success("Заказ оформлен, открываем страницу услуги");
+        toast.success(tr("profile:orderPlacedOpeningService"));
         setCheckoutOpen(false);
         await refreshUser();
         await qc.invalidateQueries({ queryKey: ["user-services"] });
@@ -448,7 +451,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         navigate(`/profile/services?id=${res.id}`);
       } else {
         // Note: For target="service", backend resolves authoritative price server-side (must NOT send amount)
-        setCheckoutSubmitLabel("Создаём платёж…");
+        setCheckoutSubmitLabel(tr("profile:creatingPayment"));
         const signature = `service-provider:${service.id}:${selectedMethod}:${paymentCurrency || currency}:${payloadKey}`;
         if (
           !providerIdempotencyRef.current ||
@@ -468,15 +471,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           { idempotencyKey: idemKey }
         );
         providerIdempotencyRef.current = null;
-        setCheckoutSubmitLabel("Подготавливаем ссылку на оплату…");
+        setCheckoutSubmitLabel(tr("profile:preparingPaymentLink"));
         const ready = await waitForPaymentUrl(payment.id, payment);
         const redirectUrl = ready.payment_url || ready.pay_url;
         if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
           setCheckoutOpen(false);
-          toast.success("Переход на страницу оплаты...");
+          toast.success(tr("common:openingThePaymentPage"));
           window.location.href = redirectUrl;
         } else {
-          toast.error("Некорректная ссылка на оплату");
+          toast.error(tr("common:invalidPaymentLink"));
         }
       }
     } catch (err) {
@@ -487,7 +490,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           providerIdempotencyRef.current = null;
         }
       }
-      toast.error(getErrMsg(err, "Ошибка при оплате заказа"));
+      toast.error(getErrMsg(err, tr("catalog:orderPaymentError")));
     } finally {
       setIsPurchasing(false);
       setCheckoutSubmitLabel("");
@@ -526,12 +529,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
                   <div className={styles.badgesRow}>
                     {service.out_of_stock ? (
-                      <Badge variant="muted" size="md" dot>
-                        Нет в наличии
-                      </Badge>
+                      <Badge variant="muted" size="md" dot>{tr("catalog:outOfStock")}</Badge>
                     ) : (
                       <Badge variant="success" size="md" dot>
-                        В наличии
+                        {tr("common:inStock")}
                       </Badge>
                     )}
                   </div>
@@ -555,7 +556,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <Reveal variant="fade-up" delay={100} eager className={styles.descriptionSection}>
                 <div className={styles.descHeader}>
                   <Sparkles size={17} className={styles.descIcon} />
-                  <h2 className={styles.descTitle}>Описание</h2>
+                  <h2 className={styles.descTitle}>{tr("common:description")}</h2>
                 </div>
                 <div className={styles.descBody}>
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -574,26 +575,25 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   <Wallet size={16} />
                 </div>
                 <div className={styles.balanceTextWrap}>
-                  <span className={styles.balancePillLabel}>Ваш баланс</span>
+                  <span className={styles.balancePillLabel}>{tr("catalog:yourBalance")}</span>
                   <span className={styles.balancePillVal}>
                     {formatCurrency(userBalance, currency)}
                     {bonusBalance > 0 && (
                       <span className={styles.bonusPillVal}>
                         {" "}
-                        +{bonusBalance.toFixed(0)} бон.
-                      </span>
+                        +{bonusBalance.toFixed(0)} {tr("common:bonus")}</span>
                     )}
                   </span>
                 </div>
               </div>
               <button type="button" className={styles.pillTopUpBtn} onClick={openTopUp}>
                 <Plus size={13} />
-                <span>Пополнить</span>
+                <span>{tr("common:topUp")}</span>
               </button>
             </div>
 
             <div className={styles.checkoutBox}>
-              <h2 className={styles.checkoutTitle}>ОФОРМЛЕНИЕ ЗАКАЗА</h2>
+              <h2 className={styles.checkoutTitle}>{tr("catalog:checkout")}</h2>
 
               {/* Pricing Mode 1: Tiered Plans */}
               {priceType === "tiered" && tiers.length > 0 && (
@@ -636,7 +636,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               {priceType === "custom" && (
                 <div className={styles.customPriceBlock}>
                   <Input
-                    label="Сумма зачисления"
+                    label={tr("catalog:amountToCredit")}
                     type="number"
                     min={customMin}
                     max={customMax}
@@ -646,7 +646,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       setCustomAmountStr(e.target.value);
                       resetPromoIfApplied();
                     }}
-                    hint={`Допустимо от ${formatCurrency(customMin, currency)} до ${formatCurrency(customMax, currency)}`}
+                    hint={tr("catalog:allowedFromTo", { arg0: formatCurrency(customMin, currency), arg1: formatCurrency(customMax, currency) })}
                     rightSlot={<span className={styles.currencyTag}>{currency}</span>}
                   />
                   {customMarkupAmount > 0 && (
@@ -664,13 +664,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span>Сумма к зачислению:</span>
+                        <span>{tr("catalog:amountToCredit2")}</span>
                         <span style={{ color: "var(--color-text)" }}>
                           {formatCurrency(effectiveCustomAmount, currency)}
                         </span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span>Комиссия сервиса:</span>
+                        <span>{tr("catalog:serviceFee")}</span>
                         <span style={{ color: "var(--color-text)" }}>
                           +{formatCurrency(customMarkupAmount, currency)}
                         </span>
@@ -685,7 +685,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           marginTop: 2,
                         }}
                       >
-                        <span>Итого к оплате:</span>
+                        <span>{tr("catalog:totalToPay")}</span>
                         <span style={{ color: "var(--color-accent, #009080)" }}>
                           {formatCurrency(basePrice, currency)}
                         </span>
@@ -839,7 +839,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     <span className={styles.radioDot}>
                       <span className={styles.innerDot} />
                     </span>
-                    <span className={styles.tierLabel}>Лицензия / Доступ</span>
+                    <span className={styles.tierLabel}>{tr("catalog:licenseAccess")}</span>
                   </div>
                   <span className={styles.tierPrice}>
                     {formatCurrency(service.price, currency)}
@@ -865,24 +865,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     borderRadius: 8,
                     textAlign: "center",
                   }}
-                >
-                  Товар не участвует в акциях и скидках
-                </div>
+                >{tr("catalog:theProductIsNotPartOfPromotionsAnd")}</div>
               ) : (
                 <div className={styles.promoContainer}>
                   {!promoExpanded ? (
                     <div className={styles.promoTriggerRow}>
                       <div className={styles.promoTextWrap}>
                         <Tag size={14} className={styles.promoTagIcon} />
-                        <span>Есть промокод?</span>
+                        <span>{tr("catalog:haveAPromoCode")}</span>
                       </div>
                       <button
                         type="button"
                         className={styles.promoLinkBtn}
                         onClick={() => setPromoExpanded(true)}
-                      >
-                        Ввести
-                      </button>
+                      >{tr("catalog:enter")}</button>
                     </div>
                   ) : (
                     <form onSubmit={handleApplyPromo} className={styles.promoForm}>
@@ -891,7 +887,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           type="text"
                           value={promocode}
                           onChange={(e) => setPromocode(e.target.value)}
-                          placeholder="Промокод..."
+                          placeholder={tr("catalog:promoCode")}
                           autoFocus
                         />
                         <Button
@@ -900,9 +896,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                           size="md"
                           loading={checkingPromo}
                           disabled={!promocode.trim()}
-                        >
-                          Применить
-                        </Button>
+                        >{tr("catalog:apply")}</Button>
                       </div>
                       {promoSuccessMsg && (
                         <span className={styles.promoSuccessText}>{promoSuccessMsg}</span>
@@ -919,9 +913,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   onChange={(e) => setAcceptedTerms(e.target.checked)}
                   className={styles.checkbox}
                 />
-                <span className={styles.termsText}>
-                  Принимаю пользовательское соглашение и условия покупки
-                </span>
+                <span className={styles.termsText}>{tr("catalog:iAcceptTheUserAgreementAndTheTerms")}</span>
               </label>
 
               <Button
@@ -934,8 +926,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 icon={<CreditCard size={18} />}
               >
                 {service.out_of_stock
-                  ? "Нет в наличии"
-                  : `Оплатить ${formatCurrency(finalPrice, currency)}`}
+                  ? tr("catalog:outOfStock")
+                  : tr("common:pay", { arg0: formatCurrency(finalPrice, currency) })}
               </Button>
             </div>
           </Reveal>

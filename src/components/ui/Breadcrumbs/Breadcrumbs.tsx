@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
@@ -17,13 +18,14 @@ export interface BreadcrumbsProps {
 
 export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
   items,
-  ariaLabel = "Хлебные крошки",
+  ariaLabel,
   className,
 }) => {
+  const { t: tr } = useTranslation()
   if (items.length === 0) return null;
 
   return (
-    <nav className={clsx(styles.breadcrumbs, className)} aria-label={ariaLabel}>
+    <nav className={clsx(styles.breadcrumbs, className)} aria-label={ariaLabel ?? tr("catalog:breadcrumbs")}>
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         return (

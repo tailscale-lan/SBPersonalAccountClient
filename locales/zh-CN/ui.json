@@ -1,0 +1,8 @@
+{
+  "digit": "第 %{arg0} 位",
+  "nextPage": "下一页",
+  "of": "/",
+  "pagination": "分页",
+  "previousPage": "上一页",
+  "shown": "已显示"
+}

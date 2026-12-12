@@ -1,0 +1,18 @@
+{
+  "atLeastCharacters": "At least %{arg0} characters",
+  "atMostCharacters": "At most %{arg0} characters",
+  "copiedToClipboard": "Copied to clipboard",
+  "enterANumber": "Enter a number",
+  "fillInTheField": "Fill in the \"%{arg0}\" field",
+  "grantAccess": "Grant access",
+  "hide": "Hide",
+  "information": "Information",
+  "invalidLink": "Invalid link",
+  "invalidValueFormat": "Invalid value format",
+  "maximumValue": "Maximum value: %{arg0}",
+  "minimumValue": "Minimum value: %{arg0}",
+  "mustBeEnabled": "\"%{arg0}\" must be enabled",
+  "noExpiry": "No expiry",
+  "show": "Show",
+  "theValueMustBeAMultipleOf": "The value must be a multiple of %{arg0}"
+}
