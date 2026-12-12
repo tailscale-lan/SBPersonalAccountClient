@@ -2,8 +2,11 @@ import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { buildApiUrl } from "@/config/env"
 import { useAuth } from "@/hooks/use-auth"
+import { emitAccountEvent } from "@/lib/account-events"
 
 const EVENT_NAMES = ["order.created", "order.updated", "payment.updated"] as const
+// 插件自己的事件（data.plugin 是插件 slug）只转给订阅方，不刷新订单和账单列表。
+const PLUGIN_EVENT = "plugin.event"
 const RECONNECT_MIN_MS = 3000
 const RECONNECT_MAX_MS = 30000
 
@@ -27,7 +30,7 @@ export function useAccountEvents(): { connected: boolean } {
     let source: EventSource | null = null
     let retryTimer: number | null = null
     let retryDelay = RECONNECT_MIN_MS
-    let listeners: Array<[string, () => void]> = []
+    let listeners: Array<[string, (e: MessageEvent<string>) => void]> = []
 
     const reconcile = () => {
       void qc.invalidateQueries({ queryKey: ["user-services"] })
@@ -75,8 +78,14 @@ export function useAccountEvents(): { connected: boolean } {
         scheduleReconnect()
       }
       listeners = []
+      const relay = (e: MessageEvent<string>) => emitAccountEvent(PLUGIN_EVENT, e.data)
+      es.addEventListener(PLUGIN_EVENT, relay)
+      listeners.push([PLUGIN_EVENT, relay])
       for (const event of EVENT_NAMES) {
-        const handler = () => reconcile()
+        const handler = (e: MessageEvent<string>) => {
+          emitAccountEvent(event, e.data)
+          reconcile()
+        }
         es.addEventListener(event, handler)
         listeners.push([event, handler])
       }
