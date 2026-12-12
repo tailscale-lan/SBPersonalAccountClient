@@ -1,4 +1,5 @@
 import type { PaymentProvider } from "@/api/types"
+import { formatCurrency } from "@/lib/format"
 
 export interface GroupedProviders {
   sorted: PaymentProvider[]
@@ -52,6 +53,27 @@ export function groupPaymentProviders(providers: PaymentProvider[]): GroupedProv
     featured: [sorted[0]],
     others: sorted.slice(1),
   }
+}
+
+// 金额（基础货币，不含手续费）是否在渠道的单笔限额内；超出的渠道不提供给用户。
+export function providerAllowsAmount(provider: PaymentProvider, baseAmount: number): boolean {
+  const min = provider.min_amount != null ? Number(provider.min_amount) : NaN
+  const max = provider.max_amount != null ? Number(provider.max_amount) : NaN
+  if (Number.isFinite(min) && baseAmount < min) return false
+  if (Number.isFinite(max) && baseAmount > max) return false
+  return true
+}
+
+// 渠道单笔限额的说明文字，例如“Сумма для этого способа: от 5 ₽ до 500 ₽”。
+export function providerLimitText(provider: PaymentProvider, baseCurrency: string): string {
+  const min = provider.min_amount != null ? Number(provider.min_amount) : NaN
+  const max = provider.max_amount != null ? Number(provider.max_amount) : NaN
+  if (Number.isFinite(min) && Number.isFinite(max)) {
+    return `Сумма для этого способа оплаты: от ${formatCurrency(min, baseCurrency)} до ${formatCurrency(max, baseCurrency)}`
+  }
+  if (Number.isFinite(min)) return `Минимальная сумма для этого способа оплаты: ${formatCurrency(min, baseCurrency)}`
+  if (Number.isFinite(max)) return `Максимальная сумма для этого способа оплаты: ${formatCurrency(max, baseCurrency)}`
+  return ""
 }
 
 const NICE_STEPS = [1, 2, 2.5, 5, 10] as const

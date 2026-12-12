@@ -32,5 +32,9 @@ export const createInvoice = (body: CreateInvoiceBody) =>
 
 export const getInvoice = (id: number) => api.get<PaymentInvoice>(`/user/purchases/${id}`)
 
+// 让后端去网关查单（不等回调）；同一账单 10 秒内只真正查一次。
+export const checkInvoice = (id: number) =>
+  api.post<PaymentInvoice>(`/user/purchases/${id}/check`)
+
 export const cancelInvoice = (id: number) =>
   api.post<PaymentInvoice>(`/user/purchases/${id}/cancel`)

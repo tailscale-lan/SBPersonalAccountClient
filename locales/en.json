@@ -558,5 +558,8 @@
   "Продление: {0}": "Renewal: {0}",
   "Отменить": "Cancel",
   "ОТМЕНА СЧЁТА": "CANCEL INVOICE",
-  "Оплата по этому счёту больше не будет приниматься. Если вы уже оплатили, не отменяйте счёт — дождитесь зачисления.": "This invoice will no longer accept payments. If you have already paid, do not cancel it; wait for the payment to be credited."
+  "Оплата по этому счёту больше не будет приниматься. Если вы уже оплатили, не отменяйте счёт — дождитесь зачисления.": "This invoice will no longer accept payments. If you have already paid, do not cancel it; wait for the payment to be credited.",
+  "Сумма для этого способа оплаты: от {0} до {1}": "Amount for this payment method: {0} to {1}",
+  "Минимальная сумма для этого способа оплаты: {0}": "Minimum amount for this payment method: {0}",
+  "Максимальная сумма для этого способа оплаты: {0}": "Maximum amount for this payment method: {0}"
 }

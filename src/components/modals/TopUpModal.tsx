@@ -13,6 +13,8 @@ import {
   getProviderFeeInfo,
   groupPaymentProviders,
   roundToNiceAmount,
+  providerAllowsAmount,
+  providerLimitText,
 } from "@/lib/payment-providers";
 import { Modal } from "@/components/ui/Modal/Modal";
 import { Button } from "@/components/ui/Button/Button";
@@ -100,6 +102,11 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
     () => calculateTopUpPreview(validAmount, activeCurrency, brandCurrency, activeProvider),
     [validAmount, activeCurrency, brandCurrency, activeProvider]
   );
+
+  // 超出渠道单笔限额时提示并禁止提交，免得下单后才被网关拒绝。
+  const outOfLimit =
+    Boolean(activeProvider) && validAmount > 0 && !providerAllowsAmount(activeProvider!, preview.baseCredit);
+  const limitText = activeProvider ? providerLimitText(activeProvider, brandCurrency) : "";
 
   const convertInputOnCurrencySwitch = (
     prevCurrency: string,
@@ -211,6 +218,10 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
       toast.error("Выберите способ оплаты");
       return;
     }
+    if (outOfLimit) {
+      toast.error(limitText);
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -282,6 +293,8 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
             placeholder="Или введите свою сумму"
             rightSlot={<span className={styles.currencyTag}>{activeCurrency}</span>}
           />
+
+          {outOfLimit && <div className={styles.limitHint}>{limitText}</div>}
 
           {validAmount > 0 && (preview.isForeign || preview.feePercent > 0) && (
             <div className={styles.conversionHint}>
@@ -399,7 +412,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
           variant="gradient"
           size="lg"
           loading={submitting}
-          disabled={!activeProvider || sortedProviders.length === 0}
+          disabled={!activeProvider || sortedProviders.length === 0 || outOfLimit}
           className={styles.submitBtn}
           icon={<ArrowRight size={17} />}
           iconPosition="right"

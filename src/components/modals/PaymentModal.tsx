@@ -13,7 +13,7 @@ import {
 } from "lucide-react"
 import { QRCode } from "@unvislate/sbui-sdk/components/qr/QRCode"
 import { ApiError } from "@/api/client"
-import { getInvoice, getProviders } from "@/api/endpoints/purchases"
+import { checkInvoice, getInvoice, getProviders } from "@/api/endpoints/purchases"
 import type { PaymentInvoice, PaymentProvider } from "@/api/types"
 import { Modal } from "@/components/ui/Modal/Modal"
 import { Button } from "@/components/ui/Button/Button"
@@ -26,6 +26,8 @@ import styles from "./PaymentModal.module.scss"
 const POLL_MS = 3000
 // wait 表示系统还在等网关确认，慢一点查。
 const WAIT_POLL_MS = 15000
+// 每隔这么久让后端去网关查一次单：回调地址不通时也能尽快到账。
+const GATEWAY_CHECK_MS = 20000
 const SUCCESS_MS = 1500
 
 // 网关告诉我们二维码要用哪个应用扫；付款方式标签按它取名称和品牌色。
@@ -163,17 +165,27 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   useEffect(() => {
     if (!id || !pollMs) return
     let alive = true
-    const timer = window.setInterval(async () => {
+    let lastGatewayCheck = Date.now()
+    const poll = async (gateway: boolean) => {
       try {
-        const next = await getInvoice(id)
+        if (gateway) lastGatewayCheck = Date.now()
+        const next = await (gateway ? checkInvoice(id) : getInvoice(id))
         if (alive && apply(next)) alive = false
       } catch {
         // 网络抖动时等下一轮再查。
       }
-    }, pollMs)
+    }
+    const timer = window.setInterval(
+      () => void poll(Date.now() - lastGatewayCheck >= GATEWAY_CHECK_MS),
+      pollMs
+    )
+    // 用户从支付页切回来时立刻去网关查一次。
+    const onFocus = () => void poll(true)
+    window.addEventListener("focus", onFocus)
     return () => {
       alive = false
       window.clearInterval(timer)
+      window.removeEventListener("focus", onFocus)
     }
   }, [id, pollMs, apply])
 
@@ -194,7 +206,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const checkNow = async () => {
     try {
       setChecking(true)
-      const next = await getInvoice(payment.id)
+      const next = await checkInvoice(payment.id)
       if (!apply(next) && next.status === "pending") toast.info("Оплата пока не поступила")
     } catch (err) {
       toast.error(err instanceof ApiError ? err.detail : "Не удалось проверить оплату")
