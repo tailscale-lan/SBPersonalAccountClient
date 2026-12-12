@@ -1,3 +1,5 @@
+import { localizeCatalogItem } from "@/i18n/catalog";
+import { getLocale } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -40,6 +42,7 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
   catalog,
 }) => {
   const { t: tr } = useTranslation()
+  const locale = getLocale();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -107,6 +110,7 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
   } = useInfiniteQuery({
     queryKey: [
       "catalog-services",
+      appliedQuery ? locale : null,
       "infinite",
       selectedCatalogId ?? "all",
       appliedQuery,
@@ -153,11 +157,11 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
     const map = new Map<number, CatalogService>();
     for (const page of servicesPages?.pages ?? []) {
       for (const item of page.items || []) {
-        map.set(item.id, item);
+        map.set(item.id, localizeCatalogItem(item, locale));
       }
     }
     return Array.from(map.values());
-  }, [servicesPages]);
+  }, [servicesPages, locale]);
 
   const totalAvailable = servicesPages?.pages?.[0]?.total ?? services.length;
 

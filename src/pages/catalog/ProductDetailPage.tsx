@@ -1,4 +1,5 @@
-import { translate } from "@/i18n"
+import { getLocale, translate } from "@/i18n"
+import { localizeNode } from "@unvislate/sbui-sdk/components/locale"
 import { useTranslation } from "react-i18next"
 import React, { useState, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -116,6 +117,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   catalog,
 }) => {
   const { t: tr } = useTranslation()
+  const locale = getLocale();
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
@@ -194,10 +196,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const tiers = useMemo<FlatTier[]>(() => {
     if (priceType === "tiered" && Array.isArray(pricingConfig.tiers)) {
-      return flattenTiers(pricingConfig.tiers as ServiceTier[]);
+      return flattenTiers(pricingConfig.tiers as ServiceTier[]).map((t) => localizeNode(t, locale));
     }
     return [];
-  }, [priceType, pricingConfig]);
+  }, [priceType, pricingConfig, locale]);
 
   const activeTierCode = selectedTier || tiers[0]?.code || null;
 

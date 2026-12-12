@@ -1,5 +1,6 @@
+import { localizeCatalogItem } from "@/i18n/catalog";
+import { getLocale, translate } from "@/i18n"
 import { useTranslation } from "react-i18next"
-import { translate } from "@/i18n"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -87,8 +88,14 @@ import {
   MonitorSmartphone,
   ListChecks,
 } from "lucide-react";
-import { dataText } from "@/lib/data-text";
+import { localizeNode } from "@unvislate/sbui-sdk/components/locale";
 import styles from "./ServicesTab.module.scss";
+
+/** 服务的自定义动作，名称和确认提示按界面语言取 i18n 译文。 */
+function serviceActions(svc: UserService): CustomServiceAction[] {
+  const list = Array.isArray(svc.custom_actions) ? svc.custom_actions : [];
+  return list.map((action) => localizeNode(action, getLocale()));
+}
 
 const WIDGET_ICONS: Record<string, typeof Puzzle> = {
   route: Route,
@@ -596,7 +603,7 @@ export const ServicesTab: React.FC = () => {
   };
 
   const triggerCustomAction = (svc: UserService, actionKey: string) => {
-    const customList = Array.isArray(svc.custom_actions) ? svc.custom_actions : [];
+    const customList = serviceActions(svc);
     const actionDef = customList.find((a) => a.key === actionKey);
     if (!actionDef) {
       toast.error(tr("profile:thisActionIsNotAvailableForThisService"));
@@ -639,7 +646,7 @@ export const ServicesTab: React.FC = () => {
       });
       return;
     }
-    void handleServiceAction(svc.id, actionDef.key, undefined, dataText(actionDef.label));
+    void handleServiceAction(svc.id, actionDef.key, undefined, actionDef.label);
   };
 
   const handleSendActionChallenge = async () => {
@@ -663,10 +670,12 @@ export const ServicesTab: React.FC = () => {
 
   const resolveServiceTitle = (svc: UserService): string => {
     const catalogSvc = catalogServiceMap.get(svc.service_id);
+    const name = svc.service_name || svc.name;
+    if (catalogSvc && (!name || name === catalogSvc.name)) {
+      return localizeCatalogItem(catalogSvc, getLocale()).name;
+    }
     return (
-      svc.service_name ||
-      svc.name ||
-      catalogSvc?.name ||
+      name ||
       (typeof svc.public_data?.service_name === "string"
         ? svc.public_data.service_name
         : tr("profile:service", { arg0: svc.service_id }))
@@ -793,7 +802,7 @@ export const ServicesTab: React.FC = () => {
     const allowAutoRenew = Boolean(
       svc.allow_auto_renew ?? catSettings.allow_auto_renew ?? svc.auto_renew
     );
-    const customActions = (Array.isArray(svc.custom_actions) ? svc.custom_actions : []).filter(
+    const customActions = serviceActions(svc).filter(
       (ca) => !ca.allowed_statuses || ca.allowed_statuses.includes(svc.status)
     );
     const widgetActions = pluginWidgets.flatMap((w) =>
@@ -991,7 +1000,7 @@ export const ServicesTab: React.FC = () => {
                         }}
                       >
                         <Terminal size={14} />
-                        <span>{dataText(ca.label)}</span>
+                        <span>{ca.label}</span>
                       </button>
                     ))}
                   </div>
@@ -1359,7 +1368,7 @@ export const ServicesTab: React.FC = () => {
       <Modal
         isOpen={Boolean(pendingCustomModal)}
         onClose={() => setPendingCustomModal(null)}
-        title={dataText(pendingCustomModal?.actionDef.label) || tr("profile:actionConfirmation")}
+        title={pendingCustomModal?.actionDef.label || tr("profile:actionConfirmation")}
         subtitle={pendingCustomModal ? tr("profile:order3", { arg0: pendingCustomModal.svc.id }) : undefined}
         maxWidth={440}
       >
@@ -1367,7 +1376,7 @@ export const ServicesTab: React.FC = () => {
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {pendingCustomModal.actionDef.confirm_text && (
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, opacity: 0.9 }}>
-                {dataText(pendingCustomModal.actionDef.confirm_text)}
+                {pendingCustomModal.actionDef.confirm_text}
               </p>
             )}
 
@@ -1511,7 +1520,7 @@ export const ServicesTab: React.FC = () => {
                       pendingCustomModal.svc.id,
                       pendingCustomModal.actionDef.key,
                       pendingCustomModal.verifyCode.trim() || undefined,
-                      dataText(pendingCustomModal.actionDef.label)
+                      pendingCustomModal.actionDef.label
                     )
                   }
                 >

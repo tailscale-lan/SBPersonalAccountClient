@@ -53,9 +53,9 @@ docker pull ghcr.io/unvislate/sbpersonalaccountclient:latest
 
 Переводы для `react-i18next` хранятся в `locales/<язык>/<раздел>.json`. В компонентах используйте `const { t: tr } = useTranslation()` и вызовы вида `tr("common:copy")`. Для подстановок используется синтаксис `%{name}`. Проверка каталогов запускается командой `npm run i18n:check`.
 
-Параметры сборки Vite и Docker (`--build-arg`) задают список языков `VITE_SUPPORTED_LOCALES=zh-CN,en,ru`, язык по умолчанию `VITE_DEFAULT_LOCALE` (первый в списке), определение языка браузера `VITE_AUTO_DETECT_LOCALE=true` и часовой пояс `VITE_DEFAULT_TIMEZONE=Asia/Shanghai`. Часовой пояс сайта из API имеет приоритет.
+Параметры сборки Vite и Docker (`--build-arg`) задают список языков `VITE_SUPPORTED_LOCALES=zh-CN,en,ru`, язык по умолчанию `VITE_DEFAULT_LOCALE` (первый в списке), определение языка браузера `VITE_AUTO_DETECT_LOCALE=true` и часовой пояс `VITE_DEFAULT_TIMEZONE=Asia/Shanghai`. Даты показываются в часовом поясе устройства посетителя (как на странице подписки Remnawave и в клиентах); часовой пояс сайта из API, а затем `VITE_DEFAULT_TIMEZONE` используются, только если браузер его не сообщает.
 
-Выбор сохраняется локально в `sb.locale` и cookie `sb_locale`. Запросы передают язык в `X-SB-Locale`. Используйте версию SDK из сабмодуля. Дополнительная миграция базы данных не требуется.
+Выбор сохраняется в `sb.locale` и cookie `sb_locale`. После входа используется язык аккаунта, а изменения сохраняются через `PATCH /api/v1/user/me`. Запросы передают язык в `X-SB-Locale`. Для сохранения предпочтений и переводов каталога нужна миграция SaviorBill `0012_localization` и версия SDK из сабмодуля.
 
 ## Локальная разработка
 
