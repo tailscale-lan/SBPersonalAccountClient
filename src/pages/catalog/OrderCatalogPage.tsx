@@ -1,3 +1,5 @@
+import { localizeCatalogItem } from "@/i18n/catalog";
+import { getLocale } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import React, { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -30,6 +32,7 @@ const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
 
 export const OrderCatalogPage: React.FC = () => {
   const { t: tr } = useTranslation()
+  const locale = getLocale();
   const [searchParams, setSearchParams] = useSearchParams();
   const { branding } = useBranding();
   const urlCatId = searchParams.get("cat");
@@ -51,6 +54,7 @@ export const OrderCatalogPage: React.FC = () => {
 
   const { data: categories = [], isLoading: isLoadingCats } = useQuery({
     queryKey: ["catalog-categories"],
+    select: (items) => items.map((item) => localizeCatalogItem(item, locale)),
     queryFn: async () => {
       try {
         return await getCategories();
@@ -86,6 +90,7 @@ export const OrderCatalogPage: React.FC = () => {
   } = useInfiniteQuery({
     queryKey: [
       "catalog-services",
+      searchQuery.trim() ? locale : null,
       "infinite",
       backendCatalogId ?? "all",
       searchQuery.trim(),
@@ -129,11 +134,11 @@ export const OrderCatalogPage: React.FC = () => {
     const map = new Map<number, CatalogService>();
     for (const page of servicesPages?.pages ?? []) {
       for (const item of page.items || []) {
-        map.set(item.id, item);
+        map.set(item.id, localizeCatalogItem(item, locale));
       }
     }
     return Array.from(map.values());
-  }, [servicesPages]);
+  }, [servicesPages, locale]);
 
   const totalAvailable = servicesPages?.pages?.[0]?.total ?? services.length;
 

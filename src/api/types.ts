@@ -11,6 +11,7 @@ export interface PageResponse<T> {
 }
 
 export interface UserProfile {
+  locale?: string | null
   id: number
   login: string
   email: string | null
@@ -164,6 +165,7 @@ export interface StoreBranding {
 }
 
 export interface CatalogCategory {
+  translations?: Record<string, { name?: string; description?: string }>
   id: number
   name: string
   slug: string
@@ -198,6 +200,7 @@ export interface UserReferral {
 }
 
 export interface CatalogService {
+  translations?: Record<string, { name?: string; description?: string }>
   id: number
   slug?: string
   name: string

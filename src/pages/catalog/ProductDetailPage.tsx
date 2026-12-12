@@ -1,4 +1,5 @@
-import { translate } from "@/i18n"
+import { localizeCatalogItem } from "@/i18n/catalog";
+import { getLocale, translate } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import React, { useState, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -101,6 +102,7 @@ function flattenTiers(rawTiers: ServiceTier[]): FlatTier[] {
 
 export const ProductDetailPage: React.FC = () => {
   const { t: tr } = useTranslation()
+  const locale = getLocale();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -134,12 +136,14 @@ export const ProductDetailPage: React.FC = () => {
 
   const { data: service, isLoading, error } = useQuery({
     queryKey: ["catalog-service", id],
+    select: (item) => localizeCatalogItem(item, locale),
     queryFn: () => getService(serviceId),
     enabled: Boolean(id) && !Number.isNaN(serviceId),
   });
 
   const { data: categories = [] } = useQuery({
     queryKey: ["catalog-categories"],
+    select: (items) => items.map((item) => localizeCatalogItem(item, locale)),
     queryFn: async () => {
       try {
         return await getCategories();

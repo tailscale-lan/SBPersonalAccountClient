@@ -1,3 +1,5 @@
+import { localizeCatalogItem } from "@/i18n/catalog";
+import { getLocale } from "@/i18n"
 import { translate } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -599,10 +601,12 @@ export const ServicesTab: React.FC = () => {
 
   const resolveServiceTitle = (svc: UserService): string => {
     const catalogSvc = catalogServiceMap.get(svc.service_id);
+    const name = svc.service_name || svc.name;
+    if (catalogSvc && (!name || name === catalogSvc.name)) {
+      return localizeCatalogItem(catalogSvc, getLocale()).name;
+    }
     return (
-      svc.service_name ||
-      svc.name ||
-      catalogSvc?.name ||
+      name ||
       (typeof svc.public_data?.service_name === "string"
         ? svc.public_data.service_name
         : tr("profile:service", { arg0: svc.service_id }))
