@@ -27,6 +27,8 @@ export interface StoreBranding {
   // 邮箱注册：登录名不展示，邮箱后缀从白名单里选（空数组为不限制）。
   email_required: boolean
   email_domains: string[]
+  // 后台关闭“未登录可浏览商店”后，目录页只对已登录用户开放。
+  guest_catalog: boolean
   support_link?: string
   // 后台“社区链接与客服”里的两个开关：页脚的 SaviorBill 链接、版本号。
   powered_by: boolean
@@ -53,6 +55,7 @@ export const DEFAULT_BRANDING: StoreBranding = {
   registration_enabled: true,
   email_required: false,
   email_domains: [],
+  guest_catalog: false,
   powered_by: false,
   show_version: false,
   topup_presets: [10, 20, 50, 100, 200, 500],
@@ -106,6 +109,7 @@ interface BrandingApiResponse {
   registration_enabled?: boolean
   email_required?: boolean
   email_domains?: string[]
+  guest_catalog?: boolean
   payment_timeout_min?: number
 }
 
@@ -146,6 +150,7 @@ export function useBranding() {
           email_domains: Array.isArray(res.email_domains)
             ? res.email_domains.filter((d): d is string => typeof d === "string")
             : [],
+          guest_catalog: res.guest_catalog === true,
           payment_timeout_min:
             typeof res.payment_timeout_min === "number" && res.payment_timeout_min >= 0
               ? res.payment_timeout_min
