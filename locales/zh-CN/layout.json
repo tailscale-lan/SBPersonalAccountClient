@@ -24,5 +24,8 @@
   "noUnreadNotifications": "没有未读通知",
   "noNotificationsYet": "暂无通知",
   "newEventsAppearHere": "付款和服务的新动态会显示在这里。",
-  "weKeepRecentEvents": "这里会保留你订单和付款的最近动态。"
+  "weKeepRecentEvents": "这里会保留你订单和付款的最近动态。",
+  "soYouCanRecoverYourPasswordIfNeeded": "，以便需要时找回密码。",
+  "verifyYourEmail": "请验证邮箱",
+  "poweredBy": "技术支持："
 }

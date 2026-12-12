@@ -24,5 +24,8 @@
   "noUnreadNotifications": "No unread notifications",
   "noNotificationsYet": "No notifications yet",
   "newEventsAppearHere": "New payment and service events will appear here.",
-  "weKeepRecentEvents": "We keep the latest events for your orders and payments."
+  "weKeepRecentEvents": "We keep the latest events for your orders and payments.",
+  "soYouCanRecoverYourPasswordIfNeeded": " so you can recover your password if needed.",
+  "verifyYourEmail": "Verify your email",
+  "poweredBy": "Powered by"
 }
