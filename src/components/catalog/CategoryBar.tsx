@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useMemo, useState } from "react";
 import type { CatalogCategory } from "@/api/types";
 import { getCategoryAncestorIds } from "@/lib/catalog-paths";
@@ -25,6 +26,7 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
   totalServicesCount,
   onSelectCategory,
 }) => {
+  const { t: tr } = useTranslation()
   const [query, setQuery] = useState("");
   const [manualExpanded, setManualExpanded] = useState<Set<number>>(() => new Set());
   const [collapsedByContext, setCollapsedByContext] = useState<Map<number, string>>(
@@ -104,8 +106,8 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
                 }}
                 aria-label={
                   isNodeExpanded
-                    ? `Свернуть «${cat.name}»`
-                    : `Развернуть «${cat.name}»`
+                    ? tr("catalog:collapseCategory", { arg0: cat.name })
+                    : tr("catalog:expandCategory", { arg0: cat.name })
                 }
                 aria-expanded={isNodeExpanded}
               >
@@ -132,7 +134,7 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
     });
 
   return (
-    <nav className={styles.sidebarNav} aria-label="Категории каталога">
+    <nav className={styles.sidebarNav} aria-label={tr("catalog:catalogCategories")}>
       <button
         type="button"
         className={styles.mobileToggle}
@@ -141,7 +143,7 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
       >
         <span className={styles.mobileToggleLabel}>
           <LayoutGrid size={15} />
-          <span>Категории</span>
+          <span>{tr("catalog:categories")}</span>
         </span>
         <ChevronRight
           size={16}
@@ -151,7 +153,7 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
 
       <div className={clsx(styles.panel, mobileOpen && styles.panelOpen)}>
         <div className={styles.sidebarHeader}>
-          <span className={styles.sidebarTitle}>Категории</span>
+          <span className={styles.sidebarTitle}>{tr("catalog:categories")}</span>
         </div>
 
         <div className={styles.searchBox}>
@@ -161,15 +163,15 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
             className={styles.searchInput}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Поиск по категориям"
-            aria-label="Поиск по категориям"
+            placeholder={tr("catalog:searchCategories")}
+            aria-label={tr("catalog:searchCategories")}
           />
           {query && (
             <button
               type="button"
               className={styles.clearBtn}
               onClick={() => setQuery("")}
-              aria-label="Очистить поиск по категориям"
+              aria-label={tr("catalog:clearCategorySearch")}
             >
               <X size={13} />
             </button>
@@ -185,13 +187,13 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
           >
             <span className={styles.allLabel}>
               <LayoutGrid size={14} className={styles.allIcon} />
-              <span>Все товары</span>
+              <span>{tr("catalog:allProducts")}</span>
             </span>
             <span className={styles.pillCount}>{totalServicesCount}</span>
           </button>
 
           {effectiveQuery && filteredTree.length === 0 ? (
-            <div className={styles.empty}>Категории не найдены</div>
+            <div className={styles.empty}>{tr("catalog:noCategoriesFound")}</div>
           ) : (
             <div className={styles.treeNodes}>{renderNodes(filteredTree)}</div>
           )}

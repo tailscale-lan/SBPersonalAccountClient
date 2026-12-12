@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react";
 import {
   Activity,
@@ -9,7 +10,8 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import clsx from "clsx";
-import type { AppNotification } from "@/lib/notifications";
+import { formatLocal } from "@/i18n";
+import { notificationText, type AppNotification } from "@/lib/notifications";
 import styles from "./NotificationsPanel.module.scss";
 
 export type NotificationsTab = "unread" | "all";
@@ -25,9 +27,8 @@ export interface NotificationsPanelProps {
 }
 
 function formatNotificationTime(ts: number): string {
-  const d = new Date(ts);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("ru-RU", {
+  if (Number.isNaN(new Date(ts).getTime())) return "";
+  return formatLocal(ts, "dateTime", {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -51,6 +52,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
   onClose,
   onItemClick,
 }) => {
+  const { t: tr } = useTranslation()
   if (!isOpen) return null;
 
   const visible =
@@ -60,24 +62,24 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
     <div
       className={styles.panel}
       role="dialog"
-      aria-label="Уведомления"
+      aria-label={tr("layout:notifications")}
     >
       <div className={styles.header}>
         <span className={styles.headerIcon}>
           <BellRing size={15} />
         </span>
-        <span className={styles.headerTitle}>УВЕДОМЛЕНИЯ</span>
+        <span className={styles.headerTitle}>{tr("layout:notificationsTitle")}</span>
         <button
           type="button"
           className={styles.closeBtn}
           onClick={onClose}
-          aria-label="Закрыть уведомления"
+          aria-label={tr("layout:closeNotifications")}
         >
           ×
         </button>
       </div>
 
-      <div className={styles.tabs} role="tablist" aria-label="Фильтр уведомлений">
+      <div className={styles.tabs} role="tablist" aria-label={tr("layout:notificationFilter")}>
         <button
           type="button"
           role="tab"
@@ -86,7 +88,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
           onClick={() => onTabChange("unread")}
         >
           <Bell size={14} />
-          <span>Непрочитанные</span>
+          <span>{tr("layout:unread")}</span>
           {unreadCount > 0 && <span className={styles.tabCount}>{unreadCount}</span>}
         </button>
         <button
@@ -97,7 +99,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
           onClick={() => onTabChange("all")}
         >
           <Inbox size={14} />
-          <span>Все</span>
+          <span>{tr("layout:all")}</span>
         </button>
       </div>
 
@@ -108,12 +110,12 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
               <CheckCheck size={22} />
             </span>
             <p className={styles.emptyTitle}>
-              {tab === "unread" ? "Нет непрочитанных уведомлений" : "Уведомлений пока нет"}
+              {tab === "unread" ? tr("layout:noUnreadNotifications") : tr("layout:noNotificationsYet")}
             </p>
             <p className={styles.emptyText}>
               {tab === "unread"
-                ? "Новые события по платежам и услугам появятся здесь."
-                : "Мы сохраним последние события по вашим заказам и платежам."}
+                ? tr("layout:newEventsAppearHere")
+                : tr("layout:weKeepRecentEvents")}
             </p>
           </div>
         ) : (
@@ -131,8 +133,8 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                 {categoryIcon(item.category)}
               </span>
               <span className={styles.itemContent}>
-                <span className={styles.itemTitle}>{item.title}</span>
-                <span className={styles.itemBody}>{item.body}</span>
+                <span className={styles.itemTitle}>{notificationText(item.title)}</span>
+                <span className={styles.itemBody}>{notificationText(item.body)}</span>
                 <span className={styles.itemTime}>
                   {formatNotificationTime(item.createdAt)}
                 </span>

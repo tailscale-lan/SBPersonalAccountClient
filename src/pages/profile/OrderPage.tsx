@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next"
+import { translate } from "@/i18n"
 import React, { useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -42,31 +44,31 @@ import {
 import styles from "./OrderPage.module.scss";
 
 const PAYMENT_TARGET_LABEL: Record<string, string> = {
-  balance: "Пополнение баланса",
-  service: "Покупка услуги",
-  renew: "Продление услуги",
-  upgrade: "Апгрейд услуги",
+  get balance() { return translate("modals:balanceTopUp") },
+  get service() { return translate("profile:servicePurchase") },
+  get renew() { return translate("profile:serviceRenewal") },
+  get upgrade() { return translate("profile:serviceUpgrade") },
 };
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
-  pending: "Ожидает оплаты",
-  paid: "Оплачен",
-  review: "На проверке",
-  refunding: "Возврат средств",
-  refunded: "Возврат выполнен",
-  failed: "Ошибка",
-  cancelled: "Отменён",
+  get pending() { return translate("profile:awaitingPayment") },
+  get paid() { return translate("profile:paid") },
+  get review() { return translate("profile:inReview") },
+  get refunding() { return translate("profile:moneyRefund") },
+  get refunded() { return translate("profile:refundCompleted") },
+  get failed() { return translate("profile:error") },
+  get cancelled() { return translate("profile:cancelled") },
 };
 
 const SERVICE_STATUS_LABEL: Record<string, string> = {
-  pending: "Создаётся",
-  provisioning: "Настраивается",
-  active: "Активна",
-  frozen: "Заморожена",
-  stopped: "Остановлена",
-  expired: "Истекла",
-  failed: "Ошибка",
-  cancelled: "Отменена",
+  get pending() { return translate("profile:orderStatusCreating") },
+  get provisioning() { return translate("profile:orderStatusProvisioning") },
+  get active() { return translate("profile:orderStatusActive") },
+  get frozen() { return translate("profile:orderStatusFrozen") },
+  get stopped() { return translate("profile:orderStatusStopped") },
+  get expired() { return translate("profile:orderStatusExpired") },
+  get failed() { return translate("profile:error") },
+  get cancelled() { return translate("profile:orderStatusCancelled") },
 };
 
 function isConvertedPayment(p: PaymentInvoice): boolean {
@@ -109,6 +111,7 @@ function operationError(op: Operation | undefined): string | null {
 }
 
 export const OrderPage: React.FC = () => {
+  const { t: tr } = useTranslation()
   const [searchParams] = useSearchParams();
   const rawId = (searchParams.get("id") || "").trim();
   const hasIdParam = Boolean(rawId);
@@ -199,9 +202,9 @@ export const OrderPage: React.FC = () => {
       service?.service_name ||
       service?.name ||
       catalogQuery.data?.name ||
-      (service ? `Услуга #${service.service_id}` : "")
+      (service ? tr("profile:serviceNumber", { arg0: service.service_id }) : "")
     );
-  }, [service, catalogQuery.data]);
+  }, [service, catalogQuery.data, tr]);
 
   if (alias.resolving) {
     return (
@@ -220,7 +223,7 @@ export const OrderPage: React.FC = () => {
           <IdemResolveError
             message={alias.error}
             fallbackTo="/profile/payments"
-            fallbackLabel="К платежам"
+            fallbackLabel={tr("profile:toPayments")}
           />
         </div>
       </div>
@@ -232,9 +235,9 @@ export const OrderPage: React.FC = () => {
       <div className={styles.page}>
         <div className={styles.container}>
           <IdemResolveError
-            message="Ссылка не указывает на платёж"
+            message={tr("profile:linkIsNotAPayment")}
             fallbackTo="/profile/payments"
-            fallbackLabel="К платежам"
+            fallbackLabel={tr("profile:toPayments")}
           />
         </div>
       </div>
@@ -246,9 +249,9 @@ export const OrderPage: React.FC = () => {
       <div className={styles.page}>
         <div className={styles.container}>
           <IdemResolveError
-            message="Некорректный идентификатор платежа"
+            message={tr("profile:invalidPaymentId")}
             fallbackTo="/profile/payments"
-            fallbackLabel="К платежам"
+            fallbackLabel={tr("profile:toPayments")}
           />
         </div>
       </div>
@@ -276,12 +279,12 @@ export const OrderPage: React.FC = () => {
           <div className={styles.stateCard} role="alert">
             <AlertTriangle size={28} className={styles.errorIcon} />
             <h2 className={styles.stateTitle}>
-              {isNotFound ? "Платёж не найден" : "Не удалось загрузить платёж"}
+              {isNotFound ? tr("profile:paymentNotFound") : tr("profile:failedToLoadPayment")}
             </h2>
             <p className={styles.stateText}>
               {isNotFound
-                ? "Возможно, платёж оформлен под другим аккаунтом или ссылка устарела."
-                : "Проверьте подключение и попробуйте обновить страницу."}
+                ? tr("profile:maybeOtherAccount")
+                : tr("profile:checkConnectionRefresh")}
             </p>
             <div className={styles.stateActions}>
               <Button
@@ -289,11 +292,11 @@ export const OrderPage: React.FC = () => {
                 size="md"
                 onClick={() => void paymentQuery.refetch()}
               >
-                Повторить
+                {tr("common:retry")}
               </Button>
               <Link to="/profile/payments">
                 <Button variant="secondary" size="md">
-                  К платежам
+                  {tr("profile:toPayments")}
                 </Button>
               </Link>
             </div>
@@ -306,11 +309,11 @@ export const OrderPage: React.FC = () => {
   const payHref = payment.payment_url || payment.pay_url || null;
   const converted = isConvertedPayment(payment);
   const targetLabel =
-    PAYMENT_TARGET_LABEL[payment.target] || payment.target || `Счёт #${payment.id}`;
+    PAYMENT_TARGET_LABEL[payment.target] || payment.target || tr("profile:invoiceNumber", { arg0: payment.id });
   const pageTitle =
     payment.target === "balance"
-      ? "Пополнение баланса"
-      : serviceTitle || `Заказ #${payment.user_svc_id ?? payment.id}`;
+      ? tr("modals:balanceTopUp")
+      : serviceTitle || tr("profile:orderNumber", { arg0: payment.user_svc_id ?? payment.id });
   const opError = operationError(operationQuery.data);
   const hasLinkedProduct = Boolean(payment.user_svc_id);
   const productUnlocked =
@@ -327,76 +330,74 @@ export const OrderPage: React.FC = () => {
 
   if (payment.status === "pending") {
     if (!payHref) {
-      heroLabel = "Создаём платёж";
+      heroLabel = tr("profile:creatingPaymentShort");
       heroVariant = "warning";
       heroHint = (
         <>
           <Loader2 size={16} className={styles.spin} />
-          <span>Подготавливаем ссылку на оплату...</span>
+          <span>{tr("profile:preparingPaymentLinkDots")}</span>
         </>
       );
     } else {
-      heroLabel = "Ожидает оплаты";
+      heroLabel = tr("profile:awaitingPayment");
       heroVariant = "warning";
       heroHint = (
         <span>
-          Если вы уже оплатили, статус обновится автоматически. Ссылка на оплату
-          останется доступна ниже.
+          {tr("profile:ifAlreadyPaidLinkBelow")}
         </span>
       );
     }
   } else if (payment.status === "paid") {
     if (productUnlocked) {
       if (productBusy) {
-        heroLabel = "Выдаём услугу";
+        heroLabel = tr("profile:deliveringService");
         heroVariant = "warning";
         heroHint = (
           <>
             <Loader2 size={16} className={styles.spin} />
-            <span>Оплата получена. Создаём и настраиваем ваш товар...</span>
+            <span>{tr("profile:paidCreatingProduct")}</span>
           </>
         );
       } else if (productActive) {
-        heroLabel = "Готово";
+        heroLabel = tr("profile:done");
         heroVariant = "success";
         heroHint = (
           <>
             <CheckCircle2 size={16} />
-            <span>Оплата прошла успешно, товар выдан.</span>
+            <span>{tr("profile:paidAndDelivered")}</span>
           </>
         );
       } else if (productFailed) {
-        heroLabel = "Ошибка выдачи";
+        heroLabel = tr("profile:deliveryError");
         heroVariant = "danger";
         heroHint = (
           <>
             <AlertTriangle size={16} />
             <span>
               {service?.error ||
-                "Не удалось выдать услугу. Средства будут возвращены автоматически."}
+                tr("profile:deliveryFailedRefundAuto")}
             </span>
           </>
         );
       }
     } else {
-      heroLabel = payment.target === "balance" ? "Баланс пополнен" : "Оплачено";
+      heroLabel = payment.target === "balance" ? tr("profile:balanceToppedUp") : tr("profile:paidAmount");
       heroVariant = "success";
       heroHint = (
         <>
           <CheckCircle2 size={16} />
-          <span>Платёж успешно оплачен.</span>
+          <span>{tr("profile:paymentSucceeded")}</span>
         </>
       );
     }
   } else if (payment.status === "review") {
-    heroLabel = "На ручной проверке";
+    heroLabel = tr("profile:manualReview");
     heroVariant = "warning";
     heroHint = (
       <>
         <AlertTriangle size={16} />
         <span>
-          Платёж требует ручной проверки администратором. Мы сообщим, когда статус
-          изменится.
+          {tr("profile:paymentNeedsManualReview")}
         </span>
       </>
     );
@@ -409,14 +410,14 @@ export const OrderPage: React.FC = () => {
     ) : (
       <span>
         {payment.status === "failed"
-          ? "Не удалось провести платёж. Попробуйте оформить новый."
-          : "Платёж отменён. Деньги не списаны."}
+          ? tr("profile:paymentFailedTryNew")
+          : tr("profile:paymentCancelledNoCharge")}
       </span>
     );
   } else if (payment.status === "refunding") {
-    heroHint = <span>Оформляется возврат средств по платежу.</span>;
+    heroHint = <span>{tr("profile:refundBeingProcessed")}</span>;
   } else if (payment.status === "refunded") {
-    heroHint = <span>Средства возвращены.</span>;
+    heroHint = <span>{tr("profile:fundsReturned")}</span>;
   }
 
   const productValue = service
@@ -433,12 +434,12 @@ export const OrderPage: React.FC = () => {
     <div className={styles.page}>
       <div className={styles.container}>
         <Breadcrumbs
-          ariaLabel="Навигация"
+          ariaLabel={tr("common:navigation")}
           items={[
-            { label: "Главная", to: "/" },
-            { label: "Личный кабинет", to: "/profile" },
-            { label: "Платежи", to: "/profile/payments" },
-            { label: `Платёж #${payment.id}` },
+            { label: tr("common:home"), to: "/" },
+            { label: tr("profile:account"), to: "/profile" },
+            { label: tr("profile:payments"), to: "/profile/payments" },
+            { label: tr("profile:paymentNumber", { arg0: payment.id }) },
           ]}
         />
 
@@ -447,7 +448,7 @@ export const OrderPage: React.FC = () => {
             <div className={styles.heroTitleWrap}>
               <span className={styles.eyebrow}>
                 <ShoppingBag size={13} />
-                Заказ · Платёж #{payment.id}
+                {tr("profile:orderPaymentHeading", { arg0: payment.id })}
               </span>
               <h1 className={styles.title}>{pageTitle}</h1>
               <div className={styles.heroMeta}>
@@ -467,10 +468,10 @@ export const OrderPage: React.FC = () => {
             <div className={styles.amountBlock}>
               <span className={styles.amountLabel}>
                 {payment.status === "paid" || payment.status === "refunded"
-                  ? "Оплачено"
+                  ? tr("profile:paidAmount")
                   : payment.status === "failed" || payment.status === "cancelled"
-                    ? "Сумма"
-                    : "К оплате"}
+                    ? tr("common:sum")
+                    : tr("modals:toPay")}
               </span>
               <span className={styles.amountValue}>
                 {converted && payment.base_amount != null && payment.base_currency
@@ -491,7 +492,7 @@ export const OrderPage: React.FC = () => {
                 data-testid="order-pay-link"
               >
                 <CreditCard size={16} />
-                <span>Перейти к оплате</span>
+                <span>{tr("profile:goToPayment")}</span>
                 <ExternalLink size={14} />
               </a>
             )}
@@ -515,17 +516,17 @@ export const OrderPage: React.FC = () => {
         <div className={styles.grid}>
           <section className={styles.card}>
             <div className={styles.cardHead}>
-              <h2 className={styles.cardTitle}>ДЕТАЛИ ПЛАТЕЖА</h2>
+              <h2 className={styles.cardTitle}>{tr("profile:paymentDetails")}</h2>
               <Link
                 to={`/profile/payments?id=${payment.id}`}
                 className={styles.inlineLink}
               >
-                Открыть в платежах
+                {tr("profile:openInPayments")}
               </Link>
             </div>
             <dl className={styles.details}>
               <div className={styles.detailRow}>
-                <dt>Статус</dt>
+                <dt>{tr("common:status")}</dt>
                 <dd>
                   <Badge
                     variant={paymentStatusVariant(String(payment.status))}
@@ -536,20 +537,20 @@ export const OrderPage: React.FC = () => {
                 </dd>
               </div>
               <div className={styles.detailRow}>
-                <dt>Провайдер</dt>
+                <dt>{tr("profile:provider")}</dt>
                 <dd>{payment.provider}</dd>
               </div>
               <div className={styles.detailRow}>
-                <dt>Назначение</dt>
+                <dt>{tr("profile:purpose")}</dt>
                 <dd>{targetLabel}</dd>
               </div>
               <div className={styles.detailRow}>
-                <dt>Создан</dt>
+                <dt>{tr("profile:created")}</dt>
                 <dd>{formatDateTime(payment.created_at)}</dd>
               </div>
               {payment.operation_id && (
                 <div className={styles.detailRow}>
-                  <dt>Операция</dt>
+                  <dt>{tr("profile:operation")}</dt>
                   <dd>
                     {opError
                       ? `${payment.operation_id} · ${opError}`
@@ -559,7 +560,7 @@ export const OrderPage: React.FC = () => {
               )}
               {payment.status === "paid" && (
                 <div className={styles.detailRow}>
-                  <dt>Сумма</dt>
+                  <dt>{tr("common:sum")}</dt>
                   <dd>
                     {formatCurrency(payment.amount, payment.currency)}
                   </dd>
@@ -571,13 +572,13 @@ export const OrderPage: React.FC = () => {
           {hasLinkedProduct && (
             <section className={styles.card}>
               <div className={styles.cardHead}>
-                <h2 className={styles.cardTitle}>ТОВАР ПО ЗАКАЗУ</h2>
+                <h2 className={styles.cardTitle}>{tr("profile:orderProduct")}</h2>
                 {payment.user_svc_id && (
                   <Link
                     to={`/profile/services?id=${payment.user_svc_id}`}
                     className={styles.inlineLink}
                   >
-                    Страница услуги
+                    {tr("profile:servicePage")}
                   </Link>
                 )}
               </div>
@@ -587,10 +588,9 @@ export const OrderPage: React.FC = () => {
                   <div className={styles.lockedIconWrap}>
                     <Lock size={20} />
                   </div>
-                  <p className={styles.lockedTitle}>Товар появится после оплаты</p>
+                  <p className={styles.lockedTitle}>{tr("profile:productAfterPayment")}</p>
                   <p className={styles.lockedText}>
-                    Как только платёж будет подтверждён, здесь сразу начнётся выдача
-                    услуги и появятся ваши данные.
+                    {tr("profile:whenConfirmedDeliveryStarts")}
                   </p>
                 </div>
               ) : serviceQuery.isLoading ? (
@@ -601,19 +601,19 @@ export const OrderPage: React.FC = () => {
               ) : serviceQuery.isError || !service ? (
                 <div className={styles.blockError}>
                   <AlertTriangle size={16} />
-                  <span>Не удалось загрузить связанную услугу.</span>
+                  <span>{tr("profile:failedToLoadRelatedService")}</span>
                 </div>
               ) : (
                 <div className={styles.productBody}>
                   <div className={styles.productHead}>
                     <div className={styles.productTitleWrap}>
                       <span className={styles.productName}>
-                        {serviceTitle || `Услуга #${service.service_id}`}
+                        {serviceTitle || tr("profile:serviceNumber", { arg0: service.service_id })}
                       </span>
                       <span className={styles.productMeta}>
-                        Заказ #{service.id}
+                        {tr("profile:order")}{service.id}
                         {service.expires_at
-                          ? ` · до ${formatDate(service.expires_at)}`
+                          ? ` · ${tr("profile:untilDate", { arg0: formatDate(service.expires_at) })}`
                           : ""}
                       </span>
                     </div>
@@ -630,8 +630,8 @@ export const OrderPage: React.FC = () => {
                       <Loader2 size={16} className={styles.spin} />
                       <span>
                         {orderStatus === "provisioning"
-                          ? "Настраиваем услугу у провайдера..."
-                          : "Создаём услугу..."}
+                          ? tr("profile:settingUpAtProvider")
+                          : tr("profile:creatingServiceDots")}
                       </span>
                     </div>
                   )}
@@ -641,7 +641,7 @@ export const OrderPage: React.FC = () => {
                       <AlertTriangle size={16} />
                       <span>
                         {service.error ||
-                          "Не удалось выдать услугу. Средства будут возвращены автоматически."}
+                          tr("profile:deliveryFailedRefundAuto")}
                       </span>
                     </div>
                   )}
@@ -660,7 +660,7 @@ export const OrderPage: React.FC = () => {
                     <div className={styles.keyBox}>
                       <div className={styles.keyLabel}>
                         <KeyRound size={14} />
-                        <span>Ваши данные</span>
+                        <span>{tr("profile:yourData")}</span>
                       </div>
                       <code className={styles.keyValue}>{productValue}</code>
                       <button
@@ -675,8 +675,8 @@ export const OrderPage: React.FC = () => {
                         )}
                         <span>
                           {copiedKey === `order-${payment.id}`
-                            ? "Скопировано"
-                            : "Копировать"}
+                            ? tr("common:copied")
+                            : tr("common:copy")}
                         </span>
                       </button>
                     </div>
@@ -690,12 +690,12 @@ export const OrderPage: React.FC = () => {
                     <div className={styles.productActions}>
                       <Link to={`/profile/services?id=${service.id}`}>
                         <Button variant="gradient" size="md">
-                          Открыть услугу
+                          {tr("profile:openService")}
                         </Button>
                       </Link>
                       {productInstruction && (
                         <span className={styles.hintText}>
-                          Инструкция по активации доступна на странице услуги.
+                          {tr("profile:activationOnServicePage")}
                         </span>
                       )}
                     </div>
@@ -708,12 +708,12 @@ export const OrderPage: React.FC = () => {
           {!hasLinkedProduct && payment.target === "balance" && (
             <section className={styles.card}>
               <div className={styles.cardHead}>
-                <h2 className={styles.cardTitle}>ПОПОЛНЕНИЕ БАЛАНСА</h2>
+                <h2 className={styles.cardTitle}>{tr("modals:balanceTOPUP")}</h2>
               </div>
               <p className={styles.balanceNote}>
                 {payment.status === "paid"
-                  ? "Средства зачислены на ваш баланс. Итоговую сумму можно увидеть в шапке профиля."
-                  : "После подтверждения оплаты средства автоматически поступят на баланс."}
+                  ? tr("profile:fundsCreditedSeeHeader")
+                  : tr("profile:fundsAfterConfirmation")}
               </p>
             </section>
           )}

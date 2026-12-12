@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useState } from "react";
 import { api, ApiError } from "@/api/client";
 import { Modal } from "@/components/ui/Modal/Modal";
@@ -14,6 +15,7 @@ export interface PromoModalProps {
 }
 
 export const PromoModal: React.FC<PromoModalProps> = ({ isOpen, onClose, onSuccess }) => {
+  const { t: tr } = useTranslation()
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -21,7 +23,7 @@ export const PromoModal: React.FC<PromoModalProps> = ({ isOpen, onClose, onSucce
     e.preventDefault();
     const cleanCode = code.trim().toUpperCase();
     if (!cleanCode) {
-      toast.error("Введите промокод");
+      toast.error(tr("modals:enterAPromoCode"));
       return;
     }
 
@@ -35,11 +37,11 @@ export const PromoModal: React.FC<PromoModalProps> = ({ isOpen, onClose, onSucce
       }>("/promocodes/redeem", { code: cleanCode });
 
       if (res.bonus_added) {
-        toast.success(res.message || `Начислено бонусов: ${res.bonus_added}`);
+        toast.success(res.message || tr("modals:bonusesCredited", { arg0: res.bonus_added }));
       } else if (res.order_id) {
-        toast.success(res.message || `Услуга успешно выдана (заказ #${res.order_id})!`);
+        toast.success(res.message || tr("modals:serviceIssuedOrder", { arg0: res.order_id }));
       } else {
-        toast.success(res.message || "Промокод успешно активирован!");
+        toast.success(res.message || tr("modals:promoCodeActivated"));
       }
       setCode("");
       onSuccess?.();
@@ -50,7 +52,7 @@ export const PromoModal: React.FC<PromoModalProps> = ({ isOpen, onClose, onSucce
           ? err.detail
           : err instanceof Error
             ? err.message
-            : "Неверный или просроченный промокод";
+            : tr("modals:invalidOrExpiredPromoCode");
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -61,18 +63,18 @@ export const PromoModal: React.FC<PromoModalProps> = ({ isOpen, onClose, onSucce
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="АКТИВАЦИЯ ПРОМОКОДА"
-      subtitle="Введите купон или подарочный код для начисления бонусов"
+      title={tr("modals:promoCODEACTIVATION")}
+      subtitle={tr("modals:enterACouponOrGiftCodeToGet")}
       maxWidth={420}
       variant="sheet"
     >
       <form onSubmit={handleRedeem} className={styles.form}>
         <Input
-          label="Промокод"
+          label={tr("common:promoCode")}
           type="text"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="PROMO-XXXX-XXXX"
+          placeholder={tr("modals:promoXXXXXXXX")}
           leftIcon={<Tag size={17} />}
           autoFocus
         />
@@ -85,9 +87,7 @@ export const PromoModal: React.FC<PromoModalProps> = ({ isOpen, onClose, onSucce
           disabled={!code.trim()}
           className={styles.submitBtn}
           icon={<Sparkles size={17} />}
-        >
-          Активировать
-        </Button>
+        >{tr("modals:activate")}</Button>
       </form>
     </Modal>
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getReferrals } from "@/api/endpoints/user";
@@ -13,6 +14,7 @@ export interface ReferralTabProps {
 }
 
 export const ReferralTab: React.FC<ReferralTabProps> = ({ user }) => {
+  const { t: tr } = useTranslation()
   const { copy, copiedKey } = useCopy();
   const refCode = user.ref_code || "";
   const refLink = refCode
@@ -34,15 +36,13 @@ export const ReferralTab: React.FC<ReferralTabProps> = ({ user }) => {
     <div className={styles.wrapper}>
       <section className={styles.sectionCard}>
         <div className={styles.sectionHead}>
-          <h2 className={styles.sectionTitle}>ПАРТНЁРСКАЯ ССЫЛКА</h2>
-          <p className={styles.sectionSubtitle}>
-            Приглашайте друзей по ссылке или коду и получайте бонусы за их заказы
-          </p>
+          <h2 className={styles.sectionTitle}>{tr("profile:partnerLINK")}</h2>
+          <p className={styles.sectionSubtitle}>{tr("profile:inviteFriendsWithALinkOrCodeAnd")}</p>
         </div>
 
         <div className={styles.shareGrid}>
           <div className={styles.shareBox}>
-            <span className={styles.shareLabel}>Реферальная ссылка</span>
+            <span className={styles.shareLabel}>{tr("profile:referralLink")}</span>
             <div className={styles.copyRow}>
               <span className={styles.copyText}>
                 <Link2 size={14} className={styles.rowIcon} />
@@ -54,14 +54,14 @@ export const ReferralTab: React.FC<ReferralTabProps> = ({ user }) => {
                 onClick={() => copy(refLink, "tab-ref-link")}
               >
                 {copiedKey === "tab-ref-link" ? <Check size={14} /> : <Copy size={14} />}
-                <span>{copiedKey === "tab-ref-link" ? "Готово" : "Копировать"}</span>
+                <span>{copiedKey === "tab-ref-link" ? tr("profile:done") : tr("common:copy")}</span>
               </button>
             </div>
           </div>
 
           {refCode && (
             <div className={styles.shareBox}>
-              <span className={styles.shareLabel}>Ваш промо-код</span>
+              <span className={styles.shareLabel}>{tr("profile:yourPromoCode")}</span>
               <div className={styles.copyRow}>
                 <code className={styles.monoCode}>{refCode}</code>
                 <button
@@ -70,7 +70,7 @@ export const ReferralTab: React.FC<ReferralTabProps> = ({ user }) => {
                   onClick={() => copy(refCode, "tab-ref-code")}
                 >
                   {copiedKey === "tab-ref-code" ? <Check size={14} /> : <Copy size={14} />}
-                  <span>{copiedKey === "tab-ref-code" ? "Готово" : "Копировать"}</span>
+                  <span>{copiedKey === "tab-ref-code" ? tr("profile:done") : tr("common:copy")}</span>
                 </button>
               </div>
             </div>
@@ -80,10 +80,8 @@ export const ReferralTab: React.FC<ReferralTabProps> = ({ user }) => {
 
       <section className={styles.sectionCard}>
         <div className={styles.sectionHead}>
-          <h2 className={styles.sectionTitle}>ПРИГЛАШЁННЫЕ ПОЛЬЗОВАТЕЛИ</h2>
-          <p className={styles.sectionSubtitle}>
-            Список зарегистрированных пользователей по вашему приглашению
-          </p>
+          <h2 className={styles.sectionTitle}>{tr("profile:invitedUSERS")}</h2>
+          <p className={styles.sectionSubtitle}>{tr("profile:listOfUsersWhoSignedUpWithYour")}</p>
         </div>
 
         {isLoading ? (
@@ -96,10 +94,8 @@ export const ReferralTab: React.FC<ReferralTabProps> = ({ user }) => {
             <div className={styles.emptyIconWrap}>
               <Users size={24} />
             </div>
-            <h3 className={styles.emptyTitle}>Пока нет приглашённых друзей</h3>
-            <p className={styles.emptySubtitle}>
-              Отправьте реферальную ссылку — все регистрации отобразятся в этом списке
-            </p>
+            <h3 className={styles.emptyTitle}>{tr("profile:noInvitedFriendsYet")}</h3>
+            <p className={styles.emptySubtitle}>{tr("profile:shareYourReferralLinkAllSignUpsWill")}</p>
           </div>
         ) : (
           <div className={styles.list}>

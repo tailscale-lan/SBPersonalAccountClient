@@ -1,3 +1,4 @@
+import { translate } from "@/i18n"
 import { getOperation, getPaymentById } from "@/api/endpoints/user"
 import type { Operation, PaymentInvoice } from "@/api/types"
 
@@ -38,7 +39,7 @@ function sleep(ms: number): Promise<void> {
 
 async function paymentFailureMessage(payment: PaymentInvoice): Promise<string> {
   if (payment.status === "cancelled") {
-    return "Платёж был отменён"
+    return translate("profile:paymentCancelledShort")
   }
   if (payment.operation_id) {
     try {
@@ -49,7 +50,7 @@ async function paymentFailureMessage(payment: PaymentInvoice): Promise<string> {
       // Fall back to the generic payment creation failure message.
     }
   }
-  return "Не удалось создать платёж"
+  return translate("profile:failedToCreatePayment")
 }
 
 export async function waitForPaymentUrl(
@@ -88,11 +89,11 @@ export async function waitForPaymentUrl(
     if (Date.now() >= deadline) {
       if (lastError instanceof Error) {
         throw new Error(
-          lastError.message || "Не удалось получить ссылку на оплату. Попробуйте ещё раз."
+          lastError.message || translate("profile:failedToGetPaymentLink")
         )
       }
       throw new Error(
-        "Не удалось подготовить ссылку на оплату. Проверьте статус платежа в личном кабинете."
+        translate("profile:failedToPreparePaymentLink")
       )
     }
 
@@ -142,8 +143,8 @@ export function operationFailureText(
   if (!op) return fallback
   if (op.error_message) return op.error_message
   if (op.error_code) return op.error_code
-  if (op.status === "review") return "Операция отправлена на ручную проверку"
-  if (op.status === "cancelled") return "Операция отменена"
+  if (op.status === "review") return translate("profile:operationSentToReview")
+  if (op.status === "cancelled") return translate("profile:operationCancelled")
   return fallback
 }
 

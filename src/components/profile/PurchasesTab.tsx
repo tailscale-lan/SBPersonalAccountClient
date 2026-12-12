@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -48,16 +50,14 @@ const STATUS_META: Record<
   string,
   { label: string; variant: "success" | "warning" | "danger" | "muted" }
 > = {
-  paid: { label: "Оплачен", variant: "success" },
-  succeeded: { label: "Оплачен", variant: "success" },
-  pending: { label: "Ожидает оплаты", variant: "warning" },
-  wait: { label: "В обработке", variant: "warning" },
-  review: { label: "На проверке", variant: "warning" },
-  refunding: { label: "Возврат средств", variant: "warning" },
-  refunded: { label: "Возврат", variant: "muted" },
-  failed: { label: "Ошибка", variant: "danger" },
-  cancelled: { label: "Отменён", variant: "muted" },
-  expired: { label: "Истёк", variant: "muted" },
+  paid: { get label() { return translate("profile:paid") }, variant: "success" },
+  succeeded: { get label() { return translate("profile:paid") }, variant: "success" },
+  pending: { get label() { return translate("profile:awaitingPayment") }, variant: "warning" },
+  wait: { get label() { return translate("profile:processing") }, variant: "warning" },
+  refunded: { get label() { return translate("profile:refund") }, variant: "muted" },
+  failed: { get label() { return translate("profile:error") }, variant: "danger" },
+  cancelled: { get label() { return translate("profile:cancelled") }, variant: "muted" },
+  expired: { get label() { return translate("profile:expired") }, variant: "muted" },
 };
 
 function parsePositivePage(raw: string | null): number {
@@ -77,19 +77,20 @@ const LINKED_SERVICE_STATUS: Record<
   string,
   { label: string; variant: "success" | "warning" | "danger" | "muted" }
 > = {
-  active: { label: "Активна", variant: "success" },
-  delivered: { label: "Выдана", variant: "success" },
-  pending: { label: "Создаётся", variant: "warning" },
-  provisioning: { label: "Настраивается", variant: "warning" },
-  frozen: { label: "Заморожена", variant: "muted" },
-  stopped: { label: "Остановлена", variant: "muted" },
-  expired: { label: "Истекла", variant: "muted" },
-  failed: { label: "Ошибка", variant: "danger" },
-  cancelled: { label: "Отменена", variant: "muted" },
+  active: { get label() { return translate("profile:orderStatusActive") }, variant: "success" },
+  delivered: { get label() { return translate("profile:orderStatusIssued") }, variant: "success" },
+  pending: { get label() { return translate("profile:orderStatusCreating") }, variant: "warning" },
+  provisioning: { get label() { return translate("profile:orderStatusProvisioning") }, variant: "warning" },
+  frozen: { get label() { return translate("profile:orderStatusFrozen") }, variant: "muted" },
+  stopped: { get label() { return translate("profile:orderStatusStopped") }, variant: "muted" },
+  expired: { get label() { return translate("profile:orderStatusExpired") }, variant: "muted" },
+  failed: { get label() { return translate("profile:error") }, variant: "danger" },
+  cancelled: { get label() { return translate("profile:orderStatusCancelled") }, variant: "muted" },
 };
 
 export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) => {
   const { eventsConnected } = useClientLayout()
+  const { t: tr } = useTranslation()
   const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parsePositivePage(searchParams.get("page"));
@@ -241,7 +242,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
       <IdemResolveError
         message={alias.error}
         fallbackTo="/profile/payments"
-        fallbackLabel="К платежам"
+        fallbackLabel={tr("profile:toPayments")}
       />
     );
   }
@@ -250,7 +251,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
     linkedService?.service_name ||
     linkedService?.name ||
     linkedCatalogQuery.data?.name ||
-    (linkedService ? `Услуга #${linkedService.service_id}` : "");
+    (linkedService ? tr("profile:serviceNumber", { arg0: linkedService.service_id }) : "");
   const linkedServiceStatus = linkedService
     ? LINKED_SERVICE_STATUS[String(linkedService.status)] || {
         label: String(linkedService.status),
@@ -279,10 +280,10 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
     const targetLabel =
       p.description ||
       (p.target === "balance"
-        ? "Пополнение баланса"
+        ? tr("modals:balanceTopUp")
         : p.user_svc_id
-          ? `Оплата заказа #${p.user_svc_id}`
-          : `Счёт #${p.id}`);
+          ? tr("modals:paymentForOrder", { arg0: p.user_svc_id })
+          : tr("modals:bill", { arg0: p.id }));
     const payHref = p.payment_url || p.pay_url;
     const cur = p.currency || defaultCurrency;
     const converted = isConvertedPayment(p);
@@ -300,7 +301,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
             openPaymentModal(p.id);
           }
         }}
-        aria-label={`Открыть платёж #${p.id}`}
+        aria-label={tr("profile:openPaymentNumber", { arg0: p.id })}
       >
         <div className={styles.rowLeft}>
           <span className={styles.rowTitle}>{targetLabel}</span>
@@ -336,10 +337,10 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.payLink}
-                title="Перейти к оплате"
+                title={tr("profile:goToPayment")}
                 onClick={(e) => e.stopPropagation()}
               >
-                <span>Оплатить</span>
+                <span>{tr("profile:pay")}</span>
                 <ExternalLink size={12} />
               </a>
             )}
@@ -353,9 +354,9 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
     <>
     <section className={styles.sectionCard}>
       <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>ИСТОРИЯ ПЛАТЕЖЕЙ</h2>
+        <h2 className={styles.sectionTitle}>{tr("profile:paymentHistory")}</h2>
         <p className={styles.sectionSubtitle}>
-          Все ваши пополнения баланса и прямые оплаты заказов
+          {tr("profile:allYourBalanceTopUpsAndDirectOrder")}
         </p>
       </div>
 
@@ -370,9 +371,9 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
           <div className={styles.emptyIconWrap}>
             <ShoppingBag size={26} />
           </div>
-          <h3 className={styles.emptyTitle}>История платежей пуста</h3>
+          <h3 className={styles.emptyTitle}>{tr("profile:paymentHistoryEmpty")}</h3>
           <p className={styles.emptySubtitle}>
-            Здесь будут отображаться все ваши платежи, счета и пополнения баланса
+            {tr("profile:allYourPaymentsBillsAndBalanceTopUps")}
           </p>
         </div>
       ) : isMobile ? (
@@ -419,7 +420,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
               {infiniteQuery.isFetchingNextPage && (
                 <div className={styles.loadingBatchPill}>
                   <Loader2 size={15} className={styles.spinIcon} />
-                  <span>Загрузка следующих платежей...</span>
+                  <span>{tr("profile:loadingMorePayments")}</span>
                 </div>
               )}
             </div>
@@ -431,15 +432,15 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
     <Modal
       isOpen={selectedPaymentId !== null && !alias.resolving && !alias.error}
       onClose={closePaymentModal}
-      title={`Платёж #${selectedPaymentId ?? ""}`}
+      title={tr("profile:paymentNumber", { arg0: selectedPaymentId ?? "" })}
       subtitle={
         detailPayment
           ? detailPayment.description ||
             (detailPayment.target === "balance"
-              ? "Пополнение баланса"
+              ? tr("modals:balanceTopUp")
               : detailPayment.user_svc_id
-                ? `Оплата заказа #${detailPayment.user_svc_id}`
-                : `Счёт #${detailPayment.id}`)
+                ? tr("profile:orderPaymentNumber", { arg0: detailPayment.user_svc_id })
+                : tr("profile:invoiceNumber", { arg0: detailPayment.id }))
           : undefined
       }
       maxWidth={620}
@@ -458,14 +459,14 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
               <span>
                 {detailPaymentQuery.error instanceof Error
                   ? detailPaymentQuery.error.message
-                  : "Не удалось загрузить платёж"}
+                  : tr("profile:failedToLoadPayment")}
               </span>
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => void detailPaymentQuery.refetch()}
               >
-                Повторить
+                {tr("common:retry")}
               </Button>
             </div>
           ) : (
@@ -482,7 +483,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                     <div className={styles.detailTop}>
                       <div className={styles.detailAmountWrap}>
                         <span className={styles.detailAmountLabel}>
-                          {detailPayment.status === "paid" ? "Оплачено" : "Сумма"}
+                          {detailPayment.status === "paid" ? tr("profile:paidAmount") : tr("common:sum")}
                         </span>
                         <span className={styles.detailAmount}>
                           {converted &&
@@ -514,7 +515,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                         {detailPayHref ? (
                           <>
                             <span>
-                              Если вы уже оплатили, статус обновится автоматически.
+                              {tr("profile:ifAlreadyPaidAutoUpdate")}
                             </span>
                             <a
                               href={detailPayHref}
@@ -522,14 +523,14 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                               rel="noopener noreferrer"
                               className={styles.payLink}
                             >
-                              <span>Перейти к оплате</span>
+                              <span>{tr("profile:goToPayment")}</span>
                               <ExternalLink size={12} />
                             </a>
                           </>
                         ) : (
                           <>
                             <Loader2 size={15} className={styles.spinIcon} />
-                            <span>Подготавливаем ссылку на оплату...</span>
+                            <span>{tr("profile:preparingPaymentLinkDots")}</span>
                           </>
                         )}
                       </div>
@@ -537,28 +538,28 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
 
                     <dl className={styles.detailList}>
                       <div>
-                        <dt>Провайдер</dt>
+                        <dt>{tr("profile:provider")}</dt>
                         <dd>{detailPayment.provider}</dd>
                       </div>
                       <div>
-                        <dt>Назначение</dt>
+                        <dt>{tr("profile:purpose")}</dt>
                         <dd>
                           {detailPayment.target === "balance"
-                            ? "Пополнение баланса"
+                            ? tr("modals:balanceTopUp")
                             : detailPayment.target === "renew"
-                              ? "Продление услуги"
+                              ? tr("profile:serviceRenewal")
                               : detailPayment.target === "upgrade"
-                                ? "Апгрейд услуги"
-                                : "Покупка услуги"}
+                                ? tr("profile:serviceUpgrade")
+                                : tr("profile:servicePurchase")}
                         </dd>
                       </div>
                       <div>
-                        <dt>Создан</dt>
+                        <dt>{tr("profile:created")}</dt>
                         <dd>{formatDateTime(detailPayment.created_at)}</dd>
                       </div>
                       {detailPayment.operation_id && (
                         <div>
-                          <dt>Операция</dt>
+                          <dt>{tr("profile:operation")}</dt>
                           <dd>#{detailPayment.operation_id}</dd>
                         </div>
                       )}
@@ -567,14 +568,14 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                     {detailPayment.user_svc_id && (
                       <div className={styles.linkedBlock}>
                         <div className={styles.linkedHead}>
-                          <span className={styles.linkedTitle}>Связанная услуга</span>
+                          <span className={styles.linkedTitle}>{tr("profile:relatedService")}</span>
                           {detailPayment.user_svc_id && (
                             <Link
                               to={`/profile/order?id=${detailPayment.id}`}
                               className={styles.orderLink}
                               onClick={closePaymentModal}
                             >
-                              <span>Страница заказа</span>
+                              <span>{tr("profile:orderPage")}</span>
                               <ArrowRight size={13} />
                             </Link>
                           )}
@@ -584,7 +585,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                           <Skeleton height={56} rounded="md" />
                         ) : linkedServiceQuery.isError || !linkedService ? (
                           <div className={styles.detailError}>
-                            <span>Не удалось загрузить связанную услугу.</span>
+                            <span>{tr("profile:failedToLoadRelatedService")}</span>
                           </div>
                         ) : (
                           <div className={styles.linkedRow}>
@@ -593,7 +594,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                                 {linkedServiceTitle}
                               </span>
                               <span className={styles.linkedMeta}>
-                                Заказ #{linkedService.id}
+                                {tr("profile:order")}{linkedService.id}
                               </span>
                             </div>
                             <div className={styles.linkedActions}>
@@ -610,7 +611,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                                 className={styles.orderLink}
                                 onClick={closePaymentModal}
                               >
-                                Открыть
+                                {tr("common:open")}
                               </Link>
                             </div>
                           </div>

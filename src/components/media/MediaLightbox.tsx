@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -67,6 +68,7 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
   currentIndex,
   onNavigate,
 }) => {
+  const { t: tr } = useTranslation()
   const [direction, setDirection] = useState(1);
   const currentItem = items[currentIndex];
 
@@ -139,7 +141,7 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
                   }}
                   whileHover={{ scale: 1.15, x: -2 }}
                   whileTap={{ scale: 0.9 }}
-                  aria-label="Предыдущий"
+                  aria-label={tr("media:previous")}
                 >
                   <ChevronLeft size={30} />
                 </motion.button>
@@ -156,7 +158,7 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
                   whileHover={{ scale: 1.14, rotate: 90 }}
                   whileTap={{ scale: 0.9 }}
                   transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                  aria-label="Закрыть"
+                  aria-label={tr("common:close")}
                 >
                   <X size={24} />
                 </motion.button>
@@ -204,7 +206,7 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
                   }}
                   whileHover={{ scale: 1.15, x: 2 }}
                   whileTap={{ scale: 0.9 }}
-                  aria-label="Следующий"
+                  aria-label={tr("media:next")}
                 >
                   <ChevronRight size={30} />
                 </motion.button>

@@ -1,0 +1,18 @@
+{
+  "atLeastCharacters": "至少 %{arg0} 个字符",
+  "atMostCharacters": "最多 %{arg0} 个字符",
+  "copiedToClipboard": "已复制到剪贴板",
+  "enterANumber": "请输入数字",
+  "fillInTheField": "请填写“%{arg0}”",
+  "grantAccess": "打开",
+  "hide": "隐藏",
+  "information": "信息",
+  "invalidLink": "链接无效",
+  "invalidValueFormat": "格式不正确",
+  "maximumValue": "最大值：%{arg0}",
+  "minimumValue": "最小值：%{arg0}",
+  "mustBeEnabled": "需要开启“%{arg0}”",
+  "noExpiry": "永久",
+  "show": "显示",
+  "theValueMustBeAMultipleOf": "数值必须是 %{arg0} 的倍数"
+}

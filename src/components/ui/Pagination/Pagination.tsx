@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import clsx from "clsx";
@@ -35,6 +36,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   onPageChange,
   disabled = false,
 }) => {
+  const { t: tr } = useTranslation()
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (totalPages <= 1) return null;
 
@@ -43,9 +45,8 @@ export const Pagination: React.FC<PaginationProps> = ({
   const pages = getPageRange(page, totalPages);
 
   return (
-    <nav className={styles.wrap} aria-label="Пагинация">
-      <span className={styles.summary}>
-        Показано {startItem}–{endItem} из {total}
+    <nav className={styles.wrap} aria-label={tr("ui:pagination")}>
+      <span className={styles.summary}>{tr("ui:shown")} {startItem}–{endItem} {tr("ui:of")} {total}
       </span>
 
       <div className={styles.controls}>
@@ -54,7 +55,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           className={styles.navBtn}
           disabled={disabled || page <= 1}
           onClick={() => onPageChange(page - 1)}
-          aria-label="Предыдущая страница"
+          aria-label={tr("ui:previousPage")}
         >
           <ChevronLeft size={16} />
         </button>
@@ -85,7 +86,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           className={styles.navBtn}
           disabled={disabled || page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          aria-label="Следующая страница"
+          aria-label={tr("ui:nextPage")}
         >
           <ChevronRight size={16} />
         </button>

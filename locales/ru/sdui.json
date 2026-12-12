@@ -1,0 +1,18 @@
+{
+  "atLeastCharacters": "Минимум %{arg0} символов",
+  "atMostCharacters": "Максимум %{arg0} символов",
+  "copiedToClipboard": "Скопировано в буфер обмена",
+  "enterANumber": "Введите число",
+  "fillInTheField": "Заполните поле «%{arg0}»",
+  "grantAccess": "Открыть доступ",
+  "hide": "Скрыть",
+  "information": "Информация",
+  "invalidLink": "Недопустимая ссылка",
+  "invalidValueFormat": "Неверный формат значения",
+  "maximumValue": "Максимальное значение: %{arg0}",
+  "minimumValue": "Минимальное значение: %{arg0}",
+  "mustBeEnabled": "Необходимо включить «%{arg0}»",
+  "noExpiry": "Бессрочно",
+  "show": "Показать",
+  "theValueMustBeAMultipleOf": "Значение должно быть кратно %{arg0}"
+}

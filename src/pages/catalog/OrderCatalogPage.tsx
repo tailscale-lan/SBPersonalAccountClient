@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
@@ -38,6 +39,7 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
   categories,
   catalog,
 }) => {
+  const { t: tr } = useTranslation()
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -166,15 +168,15 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
   }, [categories]);
 
   const breadcrumbs = useMemo<BreadcrumbItem[]>(() => {
-    const items: BreadcrumbItem[] = [{ label: "Главная", to: "/" }];
+    const items: BreadcrumbItem[] = [{ label: tr("common:home"), to: "/" }];
     if (catalog) {
-      items.push({ label: "Каталог", to: "/catalog" });
+      items.push({ label: tr("common:catalog"), to: "/catalog" });
       items.push({ label: catalog.name });
     } else {
-      items.push({ label: "Каталог" });
+      items.push({ label: tr("common:catalog") });
     }
     return items;
-  }, [catalog]);
+  }, [catalog, tr]);
 
   const handleSelectCategory = (category: CatalogCategory | null) => {
     const path = category ? catalogPathUrl(category.slug) : "/catalog";
@@ -201,7 +203,7 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
         </Reveal>
 
         <div className={styles.contentLayout}>
-          <aside className={styles.sidebar} aria-label="Категории каталога">
+          <aside className={styles.sidebar} aria-label={tr("catalog:catalogCategories")}>
             <CategoryBar
               categories={categories}
               activeCategoryId={catalog?.id ?? null}
@@ -213,13 +215,13 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
           <div className={styles.mainContent}>
             <div className={styles.toolbar}>
               <span className={styles.resultsMeta}>
-                {catalog ? catalog.name : "Все товары"}
+                {catalog ? catalog.name : tr("catalog:allProducts")}
                 <span className={styles.resultsCount}> · {heroTotalCount}</span>
                 {isFetchingServices && !isFetchingNextPage && (
                   <Loader2
                     size={13}
                     className={styles.spinIcon}
-                    aria-label="Обновление результатов"
+                    aria-label={tr("catalog:updatingResults")}
                   />
                 )}
               </span>
@@ -231,7 +233,7 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
                   onClick={() => setSortBy("recommended")}
                 >
                   <Star size={13} />
-                  <span>Рекомендуемые</span>
+                  <span>{tr("catalog:recommended")}</span>
                 </button>
                 <button
                   type="button"
@@ -239,7 +241,7 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
                   onClick={() => setSortBy("newest")}
                 >
                   <Clock size={13} />
-                  <span>Новинки</span>
+                  <span>{tr("catalog:new")}</span>
                 </button>
                 <button
                   type="button"
@@ -247,7 +249,7 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
                   onClick={() => setSortBy("popularity")}
                 >
                   <Flame size={13} />
-                  <span>Популярные</span>
+                  <span>{tr("catalog:popular")}</span>
                 </button>
                 <button
                   type="button"
@@ -258,7 +260,7 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
                   onClick={() => setSortBy(sortBy === "price_asc" ? "price_desc" : "price_asc")}
                 >
                   <CircleDollarSign size={13} />
-                  <span>{sortBy === "price_desc" ? "Дороже" : "Дешевле"}</span>
+                  <span>{sortBy === "price_desc" ? tr("catalog:moreExpensive") : tr("catalog:cheaper")}</span>
                   <ArrowUpDown size={12} />
                 </button>
               </div>
@@ -275,11 +277,11 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
                 <div className={styles.emptyIconWrap}>
                   <PackageX size={28} />
                 </div>
-                <h3 className={styles.emptyTitle}>Товары не найдены</h3>
+                <h3 className={styles.emptyTitle}>{tr("catalog:noProductsFound")}</h3>
                 <p className={styles.emptySubtitle}>
                   {appliedQuery
-                    ? "Попробуйте изменить поисковый запрос или сбросить фильтры категорий"
-                    : "В этой категории пока нет доступных предложений"}
+                    ? tr("catalog:tryChangingTheSearchQueryOrResettingThe")
+                    : tr("catalog:noOffersAvailableInThisCategoryYet")}
                 </p>
               </Reveal>
             ) : (
@@ -307,7 +309,7 @@ export const OrderCatalogPage: React.FC<OrderCatalogPageProps> = ({
                     {isFetchingNextPage && (
                       <div className={styles.loadingBatchPill}>
                         <Loader2 size={15} className={styles.spinIcon} />
-                        <span>Загрузка товаров...</span>
+                        <span>{tr("catalog:loadingProducts")}</span>
                       </div>
                     )}
                   </div>

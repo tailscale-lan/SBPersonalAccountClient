@@ -1,11 +1,24 @@
+import { translate } from "@/i18n"
 export type NotificationCategory = "payment" | "order" | "operation" | "system"
+
+/**
+ * 通知文字存 i18n 键和参数，显示时再按当前语言翻译，切换语言后旧通知也跟着变。
+ * 后端给的错误原文（没有对应的键）存成 text。
+ */
+export type NotificationText =
+  | { key: string; args?: Record<string, string | number> }
+  | { text: string }
+
+export function notificationText(value: NotificationText): string {
+  return "key" in value ? translate(value.key, value.args) : value.text
+}
 
 export interface AppNotification {
   id: string
   accountId: number
   category: NotificationCategory
-  title: string
-  body: string
+  title: NotificationText
+  body: NotificationText
   createdAt: number
   read: boolean
   link: string | null
@@ -14,8 +27,8 @@ export interface AppNotification {
 export interface NotificationInput {
   id: string
   category: NotificationCategory
-  title: string
-  body: string
+  title: NotificationText
+  body: NotificationText
   link?: string | null
 }
 
@@ -51,13 +64,9 @@ function normalizeItems(raw: unknown, accountId: number): AppNotification[] {
   for (const item of raw) {
     if (!item || typeof item !== "object") continue
     const rec = item as Record<string, unknown>
-    if (
-      typeof rec.id !== "string" ||
-      typeof rec.title !== "string" ||
-      typeof rec.body !== "string"
-    ) {
-      continue
-    }
+    const title = asText(rec.title)
+    const body = asText(rec.body)
+    if (typeof rec.id !== "string" || !title || !body) continue
     const category = rec.category
     items.push({
       id: rec.id,
@@ -69,8 +78,8 @@ function normalizeItems(raw: unknown, accountId: number): AppNotification[] {
         category === "system"
           ? category
           : "system",
-      title: rec.title,
-      body: rec.body,
+      title,
+      body,
       createdAt:
         typeof rec.createdAt === "number" && Number.isFinite(rec.createdAt)
           ? rec.createdAt
@@ -80,6 +89,19 @@ function normalizeItems(raw: unknown, accountId: number): AppNotification[] {
     })
   }
   return items.slice(0, MAX_NOTIFICATIONS)
+}
+
+function asText(value: unknown): NotificationText | null {
+  // 旧版本存的是已经翻译好的字符串，原样显示。
+  if (typeof value === "string") return { text: value }
+  if (!value || typeof value !== "object") return null
+  const rec = value as Record<string, unknown>
+  if (typeof rec.key === "string") {
+    const args = rec.args && typeof rec.args === "object" ? (rec.args as Record<string, string | number>) : undefined
+    return { key: rec.key, args }
+  }
+  if (typeof rec.text === "string") return { text: rec.text }
+  return null
 }
 
 export function loadNotifications(accountId: number): AppNotification[] {
@@ -196,11 +218,11 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: target === "balance" ? "Баланс пополнен" : "Платёж оплачен",
+        title: target === "balance" ? { key: "profile:balanceToppedUp" } : { key: "profile:paymentPaid" },
         body:
           target === "balance"
-            ? `Платёж #${paymentId} успешно оплачен, средства зачислены на баланс.`
-            : `Платёж #${paymentId} оплачен. Товар появится на странице заказа.`,
+            ? { key: "profile:notifBalancePaid", args: { arg0: paymentId } }
+            : { key: "profile:notifOrderPaid", args: { arg0: paymentId } },
         link,
       }
     }
@@ -208,8 +230,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Ошибка платежа",
-        body: `Не удалось провести платёж #${paymentId}.`,
+        title: { key: "profile:paymentError" },
+        body: { key: "profile:notifPaymentFailed", args: { arg0: paymentId } },
         link,
       }
     }
@@ -217,8 +239,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Платёж отменён",
-        body: `Платёж #${paymentId} был отменён.`,
+        title: { key: "profile:paymentCancelled" },
+        body: { key: "profile:notifPaymentCancelled", args: { arg0: paymentId } },
         link,
       }
     }
@@ -226,8 +248,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Платёж на проверке",
-        body: `Платёж #${paymentId} требует ручной проверки администратором.`,
+        title: { key: "profile:paymentInReview" },
+        body: { key: "profile:notifPaymentReview", args: { arg0: paymentId } },
         link,
       }
     }
@@ -235,8 +257,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Оформляется возврат",
-        body: `Возврат по платежу #${paymentId} в обработке.`,
+        title: { key: "profile:refundInProgress" },
+        body: { key: "profile:notifRefunding", args: { arg0: paymentId } },
         link,
       }
     }
@@ -244,8 +266,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "payment",
-        title: "Возврат выполнен",
-        body: `Средства по платежу #${paymentId} возвращены.`,
+        title: { key: "profile:refundCompleted" },
+        body: { key: "profile:notifRefunded", args: { arg0: paymentId } },
         link,
       }
     }
@@ -262,8 +284,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Услуга готова",
-        body: `Заказ #${orderId} активирован и готов к использованию.`,
+        title: { key: "profile:serviceReady" },
+        body: { key: "profile:notifOrderActive", args: { arg0: orderId } },
         link,
       }
     }
@@ -271,8 +293,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Ошибка выдачи",
-        body: `Заказ #${orderId} не удалось выдать. Средства будут возвращены автоматически.`,
+        title: { key: "profile:deliveryError" },
+        body: { key: "profile:notifOrderFailed", args: { arg0: orderId } },
         link,
       }
     }
@@ -280,8 +302,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Услуга заморожена",
-        body: `Заказ #${orderId} переведён в заморозку.`,
+        title: { key: "profile:serviceFrozen" },
+        body: { key: "profile:notifOrderFrozen", args: { arg0: orderId } },
         link,
       }
     }
@@ -289,8 +311,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Услуга остановлена",
-        body: `Заказ #${orderId} остановлен.`,
+        title: { key: "profile:serviceStopped" },
+        body: { key: "profile:notifOrderStopped", args: { arg0: orderId } },
         link,
       }
     }
@@ -298,8 +320,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Срок услуги истёк",
-        body: `Срок действия заказа #${orderId} закончился.`,
+        title: { key: "profile:serviceExpiredTitle" },
+        body: { key: "profile:notifOrderExpired", args: { arg0: orderId } },
         link,
       }
     }
@@ -307,8 +329,8 @@ export function notificationFromAccountEvent(
       return {
         id,
         category: "order",
-        title: "Заказ отменён",
-        body: `Заказ #${orderId} был отменён.`,
+        title: { key: "profile:orderCancelled" },
+        body: { key: "profile:notifOrderCancelled", args: { arg0: orderId } },
         link,
       }
     }
@@ -332,15 +354,17 @@ export function notificationFromAccountEvent(
           : null
     const title =
       status === "review"
-        ? "Операция на проверке"
+        ? { key: "profile:operationInReview" }
         : status === "cancelled"
-          ? "Операция отменена"
-          : "Операция не выполнена"
+          ? { key: "profile:operationCancelled" }
+          : { key: "profile:operationFailed" }
     return {
       id: `operation:${operationId}:${status}`,
       category: "operation",
       title,
-      body: errorMessage || errorCode || "Повторите попытку позже или обратитесь в поддержку.",
+      body: errorMessage || errorCode
+        ? { text: (errorMessage || errorCode) as string }
+        : { key: "profile:tryLaterOrSupport" },
       link,
     }
   }

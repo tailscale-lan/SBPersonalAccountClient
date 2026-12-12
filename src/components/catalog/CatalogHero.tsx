@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react";
 import { MaskText } from "@/components/motion";
 import { Input } from "@/components/ui/Input/Input";
@@ -20,7 +21,8 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
   onSearchChange,
   totalCount,
 }) => {
-  const title = catalog ? catalog.name : "Каталог";
+  const { t: tr } = useTranslation()
+  const title = catalog ? catalog.name : tr("common:catalog");
   const description = catalog?.description?.trim();
 
   return (
@@ -39,7 +41,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
 
       <div className={styles.content}>
         <span className={styles.counter}>
-          {totalCount} {totalCount === 1 ? "позиция" : totalCount < 5 ? "позиции" : "позиций"}
+          {tr("catalog:itemCount", { count: totalCount })}
         </span>
 
         <h1 className={styles.title}>
@@ -56,7 +58,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Найти товар или услугу..."
+          placeholder={tr("catalog:findAProductOrService")}
           leftIcon={<Search size={17} />}
           rightSlot={
             searchQuery ? (
@@ -64,7 +66,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                 type="button"
                 className={styles.clearBtn}
                 onClick={() => onSearchChange("")}
-                aria-label="Очистить поиск"
+                aria-label={tr("common:clearSearch")}
               >
                 <X size={15} />
               </button>

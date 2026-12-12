@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useEffect, useState } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { ApiError } from "@/api/client"
@@ -44,6 +45,7 @@ function resolveTarget(
  * being resolved, pages should show a loading state instead of empty content.
  */
 export function useIdemAlias(mode: IdemAliasMode, hasId: boolean) {
+  const { t: tr } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -67,7 +69,7 @@ export function useIdemAlias(mode: IdemAliasMode, hasId: boolean) {
         if (cancelled) return
         const target = resolveTarget(mode, res)
         if (!target) {
-          setOutcome({ idem, error: "Ссылка устарела или не найдена" })
+          setOutcome({ idem, error: tr("common:linkExpiredOrNotFound") })
           return
         }
         const next =
@@ -82,15 +84,15 @@ export function useIdemAlias(mode: IdemAliasMode, hasId: boolean) {
         if (cancelled) return
         const message =
           err instanceof ApiError && (err.status === 404 || err.status === 400)
-            ? "Ссылка устарела или не найдена"
-            : "Не удалось открыть ссылку. Попробуйте обновить страницу."
+            ? tr("common:linkExpiredOrNotFound")
+            : tr("common:failedToOpenLinkRefresh")
         setOutcome({ idem, error: message })
       })
 
     return () => {
       cancelled = true
     }
-  }, [hasId, idem, mode, location.pathname, navigate, searchParams])
+  }, [hasId, idem, mode, location.pathname, navigate, searchParams, tr])
 
   const error =
     !hasId && idem && outcome?.idem === idem ? outcome.error : null
