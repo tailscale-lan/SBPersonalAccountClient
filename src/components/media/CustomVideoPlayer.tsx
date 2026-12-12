@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize } from "lucide-react";
@@ -23,6 +24,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
   className,
   onExpand,
 }) => {
+  const { t: tr } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const scrubberRef = useRef<HTMLDivElement>(null);
@@ -232,7 +234,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
             type="button"
             className={styles.centerPlayBtn}
             onClick={togglePlay}
-            aria-label={isPlaying ? "Пауза" : "Воспроизвести видео"}
+            aria-label={isPlaying ? tr("media:pause") : tr("media:playVideo")}
             initial={{ opacity: 0, scale: 0.78 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.18 }}
@@ -295,7 +297,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
               className={styles.controlBtn}
               onClick={togglePlay}
               whileTap={{ scale: 0.88 }}
-              aria-label={isPlaying ? "Пауза" : "Воспроизвести"}
+              aria-label={isPlaying ? tr("media:pause") : tr("media:play")}
             >
               <AnimatePresence mode="wait" initial={false}>
                 {isPlaying ? (
@@ -331,7 +333,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
                 onClick={toggleMute}
                 whileHover={{ scale: 1.12 }}
                 whileTap={{ scale: 0.88 }}
-                aria-label={isMuted ? "Включить звук" : "Выключить звук"}
+                aria-label={isMuted ? tr("media:unmute") : tr("media:mute")}
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {isMuted || volume === 0 ? (
@@ -367,7 +369,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
                 value={isMuted ? 0 : volume}
                 onChange={handleVolumeChange}
                 className={styles.volumeSlider}
-                aria-label="Громкость"
+                aria-label={tr("media:volume")}
               />
             </div>
 
@@ -383,7 +385,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
               onClick={toggleFullscreen}
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.88 }}
-              aria-label={isFullscreen ? "Выйти из полноэкранного режима" : "Полноэкранный режим"}
+              aria-label={isFullscreen ? tr("media:exitFullScreen") : tr("media:fullScreen")}
             >
               <AnimatePresence mode="wait" initial={false}>
                 {isFullscreen ? (

@@ -1,0 +1,20 @@
+{
+  "allRightsReserved": ". Все права защищены.",
+  "balance": "Баланс: %{arg0}",
+  "balanceBonuses": "Баланс: %{arg0} · Бонусы: %{arg1}",
+  "chat": "Чат",
+  "closeMenu": "Закрыть меню",
+  "discord": "Discord",
+  "interfaceLanguage": "Язык интерфейса",
+  "mainNavigation": "Основная навигация",
+  "openMenu": "Открыть меню",
+  "profile": "Профиль",
+  "profileMenu": "Меню профиля",
+  "signIn": "Войти",
+  "signIn2": "Войти в аккаунт",
+  "signOut": "Выйти",
+  "support": "Поддержка",
+  "telegramChannel": "Telegram канал",
+  "poweredBy": "Работает на",
+  "saviorbill": "SaviorBill"
+}
