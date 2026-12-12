@@ -452,7 +452,7 @@ export const ProductDetailPage: React.FC = () => {
         });
 
         setCheckoutOpen(false);
-        if (!showPayment(payment)) {
+        if (!showPayment(payment, service.name)) {
           toast.success("Счёт создан, проверьте статус в личном кабинете");
           navigate("/profile");
         }

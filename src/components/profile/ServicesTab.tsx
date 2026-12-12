@@ -471,7 +471,7 @@ export const ServicesTab: React.FC = () => {
           return_url: `${window.location.origin}/profile/services/${renewModalSvc.id}`,
         });
         setRenewModalSvc(null);
-        if (!showPayment(payment)) {
+        if (!showPayment(payment, `Продление: ${resolveServiceTitle(renewModalSvc)}`)) {
           toast.success("Счёт на продление создан, проверьте статус в личном кабинете");
         }
       }

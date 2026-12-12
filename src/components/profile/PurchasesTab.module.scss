@@ -242,3 +242,31 @@
     background: var(--color-accent-hover);
   }
 }
+
+.cancelLink {
+  padding: 0 2px;
+  border: none;
+  background: none;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text-secondary);
+  }
+}
+
+.cancelText {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.cancelActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

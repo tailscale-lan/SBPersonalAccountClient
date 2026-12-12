@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useState } from "react"
-import { Outlet, useLocation } from "react-router-dom"
+import { Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { Header } from "./Header/Header"
 import { TopUpModal } from "@/components/modals/TopUpModal"
@@ -18,9 +18,10 @@ import styles from "./AppLayout.module.scss"
 interface ClientLayoutContextType {
   openTopUp: () => void
   openPromo: () => void
-  // 打开支付窗口：有二维码就显示二维码，否则在新标签页打开支付页面。
-  // 返回 false 表示这笔支付既没有二维码也没有可用的支付链接。
-  showPayment: (payment: PaymentInvoice) => boolean
+  // 打开支付窗口：待支付时有二维码就显示二维码，否则在新标签页打开支付页面；
+  // 其他状态只显示状态说明。title 是买的东西，调用方不知道时省略。
+  // 返回 false 表示这笔待支付的单既没有二维码也没有可用的支付链接。
+  showPayment: (payment: PaymentInvoice, title?: string) => boolean
 }
 
 const ClientLayoutContext = createContext<ClientLayoutContextType>({
@@ -61,10 +62,28 @@ export const AppLayout: React.FC = () => {
     void qc.invalidateQueries({ queryKey: ["user-purchases"] })
   }, [refreshUser, qc])
 
-  const [payment, setPayment] = useState<{ invoice: PaymentInvoice; blocked: boolean } | null>(null)
+  const [payment, setPayment] = useState<{
+    invoice: PaymentInvoice
+    title?: string
+    blocked: boolean
+  } | null>(null)
   const closePayment = useCallback(() => setPayment(null), [])
+  const navigate = useNavigate()
 
-  const showPayment = (invoice: PaymentInvoice): boolean => {
+  const reorder = useCallback(
+    (invoice: PaymentInvoice) => {
+      if (invoice.target === "balance") setTopUpOpen(true)
+      else if (invoice.target === "service" || !invoice.user_svc_id) navigate("/catalog")
+      else navigate(`/profile/services/${invoice.user_svc_id}`)
+    },
+    [navigate]
+  )
+
+  const showPayment = (invoice: PaymentInvoice, title?: string): boolean => {
+    if (invoice.status !== "pending") {
+      setPayment({ invoice, title, blocked: false })
+      return true
+    }
     const url = paymentLink(invoice)
     if (!invoice.payment_qr && !url) return false
     let blocked = false
@@ -74,7 +93,7 @@ export const AppLayout: React.FC = () => {
       if (tab) tab.opener = null
       else blocked = true
     }
-    setPayment({ invoice, blocked })
+    setPayment({ invoice, title, blocked })
     return true
   }
 
@@ -204,9 +223,11 @@ export const AppLayout: React.FC = () => {
         <PaymentModal
           key={payment?.invoice.id}
           payment={payment?.invoice ?? null}
+          title={payment?.title}
           popupBlocked={payment?.blocked ?? false}
           onClose={closePayment}
           onUpdated={handleRefresh}
+          onReorder={reorder}
         />
 
         <TopUpModal

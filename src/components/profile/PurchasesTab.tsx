@@ -1,17 +1,23 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
+import { ApiError } from "@/api/client";
+import { cancelInvoice } from "@/api/endpoints/purchases";
 import { getInvoices } from "@/api/endpoints/user";
 import type { PaymentInvoice } from "@/api/types";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useInfiniteSentinel } from "@/hooks/use-infinite-sentinel";
 import { useClientLayout } from "@/components/layout/AppLayout";
+import { paymentTitle } from "@/components/modals/PaymentModal";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge/Badge";
+import { Button } from "@/components/ui/Button/Button";
+import { Modal } from "@/components/ui/Modal/Modal";
 import { Pagination } from "@/components/ui/Pagination/Pagination";
 import { Skeleton } from "@/components/motion";
-import { ShoppingBag, ExternalLink, Loader2 } from "lucide-react";
+import { ShoppingBag, ExternalLink, Info, Loader2 } from "lucide-react";
 import styles from "./PurchasesTab.module.scss";
 
 export interface PurchasesTabProps {
@@ -44,11 +50,16 @@ const STATUS_META: Record<
   succeeded: { label: "Оплачен", variant: "success" },
   pending: { label: "Ожидает оплаты", variant: "warning" },
   wait: { label: "В обработке", variant: "warning" },
+  review: { label: "На проверке", variant: "warning" },
+  refunding: { label: "Идёт возврат", variant: "muted" },
   refunded: { label: "Возврат", variant: "muted" },
   failed: { label: "Ошибка", variant: "danger" },
   cancelled: { label: "Отменён", variant: "muted" },
   expired: { label: "Истёк", variant: "muted" },
 };
+
+// 这几种状态需要向用户解释接下来会怎样。
+const DETAIL_STATUSES = new Set(["wait", "review", "failed", "refunding"]);
 
 function parsePositivePage(raw: string | null): number {
   const n = Number.parseInt(raw || "1", 10);
@@ -71,6 +82,24 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
   const [pageDirection, setPageDirection] = useState(1);
   // 用户取消的订单默认不显示。
   const [showCancelled, setShowCancelled] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<PaymentInvoice | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const qc = useQueryClient();
+
+  const confirmCancel = async () => {
+    if (!cancelTarget) return;
+    try {
+      setCancelling(true);
+      await cancelInvoice(cancelTarget.id);
+      toast.success("Счёт отменён");
+      setCancelTarget(null);
+      await qc.invalidateQueries({ queryKey: ["user-purchases"] });
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.detail : "Не удалось отменить счёт");
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   // Mobile: paginated query
   const mobileQuery = useQuery({
@@ -167,13 +196,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
       label: p.status,
       variant: "muted" as const,
     };
-    const targetLabel =
-      p.description ||
-      (p.target === "balance"
-        ? "Пополнение баланса"
-        : p.user_svc_id
-          ? `Оплата заказа #${p.user_svc_id}`
-          : `Счёт #${p.id}`);
+    const targetLabel = paymentTitle(p);
     const payable = Boolean(p.payment_qr || p.payment_url || p.pay_url);
     const cur = p.currency || defaultCurrency;
     const converted = isConvertedPayment(p);
@@ -208,15 +231,34 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
             <Badge variant={meta.variant} size="sm" dot={meta.variant === "success"}>
               {meta.label}
             </Badge>
+            {p.status === "pending" && (
+              <button
+                type="button"
+                className={styles.cancelLink}
+                onClick={() => setCancelTarget(p)}
+              >
+                Отменить
+              </button>
+            )}
             {p.status === "pending" && payable && (
               <button
                 type="button"
                 className={styles.payLink}
                 title="Перейти к оплате"
-                onClick={() => showPayment(p)}
+                onClick={() => showPayment(p, targetLabel)}
               >
                 <span>Оплатить</span>
                 <ExternalLink size={12} />
+              </button>
+            )}
+            {DETAIL_STATUSES.has(p.status) && (
+              <button
+                type="button"
+                className={styles.payLink}
+                onClick={() => showPayment(p, targetLabel)}
+              >
+                <span>Подробнее</span>
+                <Info size={12} />
               </button>
             )}
           </div>
@@ -314,6 +356,27 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
           )}
         </div>
       )}
+
+      <Modal
+        isOpen={cancelTarget !== null}
+        onClose={() => setCancelTarget(null)}
+        title="ОТМЕНА СЧЁТА"
+        subtitle={cancelTarget ? `${paymentTitle(cancelTarget)} · Счёт #${cancelTarget.id}` : undefined}
+        maxWidth={400}
+      >
+        <p className={styles.cancelText}>
+          Оплата по этому счёту больше не будет приниматься. Если вы уже оплатили, не отменяйте счёт —
+          дождитесь зачисления.
+        </p>
+        <div className={styles.cancelActions}>
+          <Button variant="ghost" onClick={() => setCancelTarget(null)}>
+            Нет
+          </Button>
+          <Button variant="danger" loading={cancelling} onClick={confirmCancel}>
+            Отменить счёт
+          </Button>
+        </div>
+      </Modal>
     </section>
   );
 };
