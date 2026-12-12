@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Modal } from "@/components/ui/Modal/Modal";
@@ -56,6 +57,7 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
   allowBonus = true,
   fullBonusOnly = false,
 }) => {
+  const { t: tr } = useTranslation()
   const { sorted: sortedProviders, featured: featuredProviders, others: otherProviders } = useMemo(
     () => groupPaymentProviders(providers),
     [providers]
@@ -176,7 +178,7 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
         {/* Left Column: Payment Methods */}
         <div className={styles.leftCol} data-lenis-prevent data-lenis-prevent-wheel>
           <div className={styles.leftHeader}>
-            <h2 className={styles.modalTitle}>ОПЛАТА ЗАКАЗА</h2>
+            <h2 className={styles.modalTitle}>{tr("modals:orderPAYMENT")}</h2>
           </div>
 
           <div className={styles.methodsStack}>
@@ -195,7 +197,7 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
                   onClick={() => setSelectedMethod(provider.slug)}
                 >
                   {provider.is_recommended && (
-                    <span className={styles.recommendedPill}>РЕКОМЕНДУЕМ</span>
+                    <span className={styles.recommendedPill}>{tr("modals:recommended")}</span>
                   )}
 
                   <span className={styles.radioDot}>
@@ -213,7 +215,7 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
                   </div>
 
                   <span className={clsx(styles.feeBadge, f.hasFee ? styles.feeWarn : styles.feeFree)}>
-                    {f.hasFee ? `+${f.percent} %` : "Без комиссии"}
+                    {f.hasFee ? `+${f.percent} %` : tr("modals:noFee")}
                   </span>
                 </button>
               );
@@ -247,24 +249,24 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
 
                 <div className={styles.methodMain}>
                   <span className={styles.methodTitle}>
-                    {allowBonus ? "Баланс и бонусы" : "Основной баланс"}
+                    {allowBonus ? tr("modals:balanceAndBonuses") : tr("modals:mainBalance")}
                   </span>
                   <span className={styles.methodSubtext}>
                     {!allowBonus
                       ? canPayFromBalance
-                        ? `Доступно: ${formatCurrency(userBalance, currency)}`
-                        : `Не хватает ${formatCurrency(netAfterPromo - userBalance, currency)} — пополнить`
+                        ? tr("modals:available", { arg0: formatCurrency(userBalance, currency) })
+                        : tr("modals:shortTopUp", { arg0: formatCurrency(netAfterPromo - userBalance, currency) })
                       : fullBonusOnly
                         ? bonusBalance >= netAfterPromo
-                          ? `Спишется ${formatCurrency(netAfterPromo, currency)} бонусами (100%)`
+                          ? tr("modals:willBePaidWithBonuses100", { arg0: formatCurrency(netAfterPromo, currency) })
                           : userBalance >= netAfterPromo
-                            ? `Спишется с баланса: ${formatCurrency(netAfterPromo, currency)}`
-                            : `Не хватает ${formatCurrency(netAfterPromo - userBalance, currency)} на балансе (нужно 100% бонусов)`
+                            ? tr("modals:willBeDebitedFromBalance", { arg0: formatCurrency(netAfterPromo, currency) })
+                            : tr("modals:shortOnBalance100BonusesRequired", { arg0: formatCurrency(netAfterPromo - userBalance, currency) })
                         : canPayFromBalance
                           ? bonusUsedOnBalance > 0 || bonusBalance > 0
-                            ? `Спишется ${formatCurrency(maxUsableBonus, currency)} бонусами`
-                            : `Доступно: ${formatCurrency(userBalance + bonusBalance, currency)}`
-                          : `Не хватает ${formatCurrency(netAfterPromo - (userBalance + bonusBalance), currency)} — пополнить`}
+                            ? tr("modals:willBePaidWithBonuses", { arg0: formatCurrency(maxUsableBonus, currency) })
+                            : tr("modals:available", { arg0: formatCurrency(userBalance + bonusBalance, currency) })
+                          : tr("modals:shortTopUp", { arg0: formatCurrency(netAfterPromo - (userBalance + bonusBalance), currency) })}
                   </span>
                 </div>
 
@@ -290,10 +292,10 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
                   </div>
 
                   <div className={styles.methodMain}>
-                    <span className={styles.methodTitle}>Другие способы</span>
+                    <span className={styles.methodTitle}>{tr("modals:otherMethods")}</span>
                     <span className={styles.methodSubtext}>
                       {othersExpanded
-                        ? "Свернуть список"
+                        ? tr("modals:collapseList")
                         : otherProviders
                             .map((p) => p.title || p.name || p.slug)
                             .slice(0, 3)
@@ -361,27 +363,25 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
                 onClose();
                 onOpenTopUp();
               }}
-            >
-              На балансе {formatCurrency(userBalance, currency)}
-              {allowBonus && bonusBalance > 0 ? ` (+${formatCurrency(bonusBalance, currency)} бон.)` : ""} — пополнить
-            </button>
+            >{tr("modals:onBalance")} {formatCurrency(userBalance, currency)}
+              {allowBonus && bonusBalance > 0 ? tr("modals:bonus", { arg0: formatCurrency(bonusBalance, currency) }) : ""} {tr("modals:topUp")}</button>
           </div>
 
           <div className={styles.trustFooter}>
             <ShieldCheck size={14} />
-            <span>Моментальная выдача после оплаты · Защищённое соединение</span>
+            <span>{tr("modals:instantDeliveryAfterPaymentSecureConnection")}</span>
           </div>
         </div>
 
         {/* Right Column: Order Breakdown & Total */}
         <div className={styles.rightCol} data-lenis-prevent data-lenis-prevent-wheel>
           <div className={styles.rightHeader}>
-            <span className={styles.rightHeading}>Детали заказа</span>
+            <span className={styles.rightHeading}>{tr("modals:orderDetails")}</span>
             <button
               type="button"
               className={styles.desktopCloseBtn}
               onClick={onClose}
-              aria-label="Закрыть"
+              aria-label={tr("common:close")}
             >
               <X size={18} />
             </button>
@@ -405,13 +405,13 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
 
           <div className={styles.breakdown}>
             <div className={styles.breakRow}>
-              <span>Цена</span>
+              <span>{tr("modals:price")}</span>
               <span>{formatCurrency(basePrice, currency)}</span>
             </div>
 
             {promoDiscount > 0 && (
               <div className={clsx(styles.breakRow, styles.savingRow)}>
-                <span>Промокод{promoCode ? ` (${promoCode.toUpperCase()})` : ""}</span>
+                <span>{tr("common:promoCode")}{promoCode ? ` (${promoCode.toUpperCase()})` : ""}</span>
                 <span>−{formatCurrency(promoDiscount, currency)}</span>
               </div>
             )}
@@ -419,22 +419,21 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
             {!allowBonus && (
               <div className={styles.bonusTipRow}>
                 <Info size={13} />
-                <span>Оплата бонусами недоступна для этого товара</span>
+                <span>{tr("modals:bonusPaymentIsNotAvailableForThisProduct")}</span>
               </div>
             )}
 
             {allowBonus && fullBonusOnly && bonusBalance > 0 && bonusBalance < netAfterPromo && (
               <div className={styles.bonusTipRow}>
                 <Info size={13} />
-                <span>
-                  Бонусы доступны только при 100% оплате (нужно {formatCurrency(netAfterPromo, currency)}, доступно {formatCurrency(bonusBalance, currency)})
+                <span>{tr("modals:bonusesAreOnlyAvailableFor100PaymentYou")} {formatCurrency(netAfterPromo, currency)}{tr("modals:available2")} {formatCurrency(bonusBalance, currency)})
                 </span>
               </div>
             )}
 
             {isBalanceSelected && bonusUsedOnBalance > 0 && (
               <div className={clsx(styles.breakRow, styles.savingRow)}>
-                <span>Спишется с бонусов</span>
+                <span>{tr("modals:willBeDebitedFromBonuses")}</span>
                 <span>−{formatCurrency(bonusUsedOnBalance, currency)}</span>
               </div>
             )}
@@ -444,21 +443,21 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
                 <Sparkles size={13} />
                 <span>
                   {canPayFromBalance
-                    ? `Бонусы сэкономят ${formatCurrency(maxUsableBonus, currency)} при оплате с баланса`
-                    : `Накоплено ${formatCurrency(bonusBalance, currency)} бонусами — пополните баланс для списания`}
+                    ? tr("modals:bonusesWillSaveWhenPayingFromTheBalance", { arg0: formatCurrency(maxUsableBonus, currency) })
+                    : tr("modals:accumulatedInBonusesTopUpTheBalanceTo", { arg0: formatCurrency(bonusBalance, currency) })}
                 </span>
               </div>
             )}
 
             {feeAmount > 0 && (
               <div className={clsx(styles.breakRow, styles.feeRow)}>
-                <span>Комиссия (+{feeInfo.percent}%)</span>
+                <span>{tr("modals:fee")}{feeInfo.percent}%)</span>
                 <span>+{formatCurrency(feeAmount, currency)}</span>
               </div>
             )}
             {isConverted && (
               <div className={clsx(styles.breakRow, styles.savingRow)}>
-                <span>К оплате в валюте шлюза ({effectivePaymentCurrency})</span>
+                <span>{tr("modals:toPayInTheGatewayCurrency")}{effectivePaymentCurrency})</span>
                 <span>~{formatCurrency(convertedPayableAmount, effectivePaymentCurrency)}</span>
               </div>
             )}
@@ -467,7 +466,7 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
           <div className={styles.totalFooter}>
             <div className={styles.totalRow}>
               <span className={styles.totalLabel}>
-                {isBalanceSelected ? "С основного баланса" : "К оплате"}
+                {isBalanceSelected ? tr("modals:fromTheMainBalance") : tr("modals:toPay")}
               </span>
               <span className={styles.totalAmount}>
                 {isConverted
@@ -485,20 +484,20 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
               className={styles.confirmBtn}
             >
               {isBalanceSelected && bonusUsedOnBalance >= netAfterPromo
-                ? `Оплатить бонусами (${formatCurrency(bonusUsedOnBalance, currency)})`
+                ? tr("modals:payWithBonuses", { arg0: formatCurrency(bonusUsedOnBalance, currency) })
                 : isBalanceSelected && bonusUsedOnBalance > 0
-                  ? `Оплатить (${formatCurrency(payableAmount, currency)} + ${bonusUsedOnBalance.toFixed(0)} бон.)`
+                  ? tr("modals:payBonus", { arg0: formatCurrency(payableAmount, currency), arg1: bonusUsedOnBalance.toFixed(0) })
                   : isConverted
-                    ? `Оплатить ${formatCurrency(convertedPayableAmount, effectivePaymentCurrency)}`
-                    : `Оплатить ${formatCurrency(payableAmount, currency)}`}
+                    ? tr("common:pay", { arg0: formatCurrency(convertedPayableAmount, effectivePaymentCurrency) })
+                    : tr("common:pay", { arg0: formatCurrency(payableAmount, currency) })}
             </Button>
 
             <p className={clsx(styles.feeNote, !feeInfo.hasFee && styles.feeNoteFree)}>
               {isBalanceSelected && bonusUsedOnBalance >= netAfterPromo
-                ? "Полностью покрыто бонусами · Без доплаты"
+                ? tr("modals:fullyCoveredByBonusesNoExtraPayment")
                 : feeInfo.hasFee
-                  ? `Включая комиссию шлюза ${feeInfo.percent}%`
-                  : `Без комиссии — ровно ${formatCurrency(payableAmount, currency)}`}
+                  ? tr("modals:includingTheGatewayFee", { arg0: feeInfo.percent })
+                  : tr("modals:noFeeExactly", { arg0: formatCurrency(payableAmount, currency) })}
             </p>
           </div>
         </div>

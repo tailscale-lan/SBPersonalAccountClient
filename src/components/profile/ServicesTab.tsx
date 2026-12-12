@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -77,15 +79,15 @@ const STATUS_META: Record<
   string,
   { label: string; variant: "success" | "warning" | "danger" | "muted" }
 > = {
-  active: { label: "Активен", variant: "success" },
-  delivered: { label: "Выдан", variant: "success" },
-  pending: { label: "Ожидание", variant: "warning" },
-  provisioning: { label: "Настройка...", variant: "warning" },
-  frozen: { label: "Заморожен", variant: "danger" },
-  stopped: { label: "Остановлен", variant: "muted" },
-  expired: { label: "Истёк", variant: "muted" },
-  suspended: { label: "Приостановлен", variant: "danger" },
-  failed: { label: "Ошибка", variant: "danger" },
+  active: { get label() { return translate("profile:active") }, variant: "success" },
+  delivered: { get label() { return translate("profile:issued") }, variant: "success" },
+  pending: { get label() { return translate("profile:pending") }, variant: "warning" },
+  provisioning: { get label() { return translate("profile:settingUp") }, variant: "warning" },
+  frozen: { get label() { return translate("profile:frozen") }, variant: "danger" },
+  stopped: { get label() { return translate("profile:stopped") }, variant: "muted" },
+  expired: { get label() { return translate("profile:expired") }, variant: "muted" },
+  suspended: { get label() { return translate("profile:suspended") }, variant: "danger" },
+  failed: { get label() { return translate("profile:error") }, variant: "danger" },
 };
 
 function extractSecretValue(
@@ -156,6 +158,7 @@ function parsePositivePage(raw: string | null): number {
 }
 
 export const ServicesTab: React.FC = () => {
+  const { t: tr } = useTranslation()
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const routeParams = useParams<{ serviceOrderId?: string }>();
@@ -415,7 +418,7 @@ export const ServicesTab: React.FC = () => {
       return;
     }
     navigate(`/catalog/${svc.service_id}`);
-    toast.info("Выберите период или тариф для продления услуги");
+    toast.info(tr("profile:selectAPeriodOrPlanToRenewThe"));
   };
 
   const [renewModalSvc, setRenewModalSvc] = useState<UserService | null>(null);
@@ -434,7 +437,7 @@ export const ServicesTab: React.FC = () => {
       setRenewSubmitting(true);
       if (selectedMethod === "balance") {
         await api.post(`/user/services/${renewModalSvc.id}/renew`, {});
-        toast.success("Услуга успешно продлена с баланса!");
+        toast.success(tr("profile:serviceRenewedFromTheBalance"));
         setRenewModalSvc(null);
         await refreshUser();
         await qc.invalidateQueries({ queryKey: ["user-services"] });
@@ -451,16 +454,16 @@ export const ServicesTab: React.FC = () => {
         setRenewModalSvc(null);
         const redirectUrl = payment.payment_url || payment.pay_url;
         if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
-          toast.success("Переход на страницу оплаты...");
+          toast.success(tr("common:openingThePaymentPage"));
           window.location.href = redirectUrl;
         } else if (redirectUrl) {
-          toast.error("Некорректная ссылка на оплату");
+          toast.error(tr("common:invalidPaymentLink"));
         } else {
-          toast.success("Счёт на продление создан, проверьте статус в личном кабинете");
+          toast.success(tr("profile:renewalBillCreatedCheckTheStatusInYour"));
         }
       }
     } catch (err) {
-      const msg = err instanceof ApiError ? err.detail : "Не удалось продлить услугу";
+      const msg = err instanceof ApiError ? err.detail : tr("profile:failedToRenewTheService");
       toast.error(msg);
     } finally {
       setRenewSubmitting(false);
@@ -473,10 +476,10 @@ export const ServicesTab: React.FC = () => {
       await api.patch(`/user/services/${svc.id}/auto-renew`, {
         enabled: !svc.auto_renew,
       });
-      toast.success(!svc.auto_renew ? "Автопродление включено" : "Автопродление отключено");
+      toast.success(!svc.auto_renew ? tr("profile:autoRenewalEnabled") : tr("profile:autoRenewalDisabled"));
       await qc.invalidateQueries({ queryKey: ["user-services"] });
     } catch (err) {
-      const msg = err instanceof ApiError ? err.detail : "Не удалось изменить автопродление";
+      const msg = err instanceof ApiError ? err.detail : tr("profile:failedToChangeAutoRenewal");
       toast.error(msg);
     } finally {
       setRunningAction(null);
@@ -495,7 +498,7 @@ export const ServicesTab: React.FC = () => {
         action,
         ...(verifyCode ? { verify_code: verifyCode } : {}),
       });
-      toast.success(`Действие «${actionLabel || action}» успешно выполнено!`);
+      toast.success(tr("profile:actionCompleted", { arg0: actionLabel || action }));
       setPendingCustomModal(null);
       await qc.invalidateQueries({ queryKey: ["user-services"] });
     } catch (err) {
@@ -505,7 +508,7 @@ export const ServicesTab: React.FC = () => {
         );
         return;
       }
-      const msg = err instanceof ApiError ? err.detail : "Не удалось выполнить действие";
+      const msg = err instanceof ApiError ? err.detail : tr("profile:failedToPerformTheAction");
       toast.error(msg);
     } finally {
       setRunningAction(null);
@@ -516,12 +519,12 @@ export const ServicesTab: React.FC = () => {
     const customList = Array.isArray(svc.custom_actions) ? svc.custom_actions : [];
     const actionDef = customList.find((a) => a.key === actionKey);
     if (!actionDef) {
-      toast.error("Это действие недоступно для данной услуги");
+      toast.error(tr("profile:thisActionIsNotAvailableForThisService"));
       return;
     }
     const allowed = actionDef.allowed_statuses || ["active"];
     if (!allowed.includes(svc.status)) {
-      toast.error(`Действие недоступно в статусе «${svc.status}»`);
+      toast.error(tr("profile:theActionIsNotAvailableInStatus", { arg0: svc.status }));
       return;
     }
     const verify = actionDef.verify || "none";
@@ -566,10 +569,10 @@ export const ServicesTab: React.FC = () => {
       await api.post(`/user/services/${pendingCustomModal.svc.id}/action/challenge`, {
         action: pendingCustomModal.actionDef.key,
       });
-      toast.success("Код подтверждения отправлен на ваш email");
+      toast.success(tr("profile:aConfirmationCodeWasSentToYourEmail"));
       setPendingCustomModal((prev) => (prev ? { ...prev, emailSent: true, sendingEmail: false } : null));
     } catch (err) {
-      const msg = err instanceof ApiError ? err.detail : "Не удалось отправить код";
+      const msg = err instanceof ApiError ? err.detail : tr("common:failedToSendTheCode");
       toast.error(msg);
       setPendingCustomModal((prev) => (prev ? { ...prev, sendingEmail: false } : null));
     }
@@ -586,7 +589,7 @@ export const ServicesTab: React.FC = () => {
       catalogSvc?.name ||
       (typeof svc.public_data?.service_name === "string"
         ? svc.public_data.service_name
-        : `Услуга #${svc.service_id}`)
+        : tr("profile:service", { arg0: svc.service_id }))
     );
   };
 
@@ -624,7 +627,7 @@ export const ServicesTab: React.FC = () => {
       variant: "muted" as const,
     };
     if (isKeyDelivery && svc.status === "active") {
-      meta = { label: "Выдан", variant: "success" };
+      meta = { label: tr("profile:issued"), variant: "success" };
     }
     const title = resolveServiceTitle(svc);
     const actionsList = Array.isArray(svc.actions) ? (svc.actions as string[]) : [];
@@ -655,20 +658,19 @@ export const ServicesTab: React.FC = () => {
           <div className={styles.cardTitleWrap}>
             <span className={styles.serviceName}>{title}</span>
             <div className={styles.metaLine}>
-              <span>Заказ #{svc.id}</span>
+              <span>{tr("profile:order")}{svc.id}</span>
               <span>·</span>
               <span>
                 {svc.status === "provisioning" || svc.status === "pending"
-                  ? "Создан"
-                  : "Выдан"}{" "}
+                  ? tr("profile:created")
+                  : tr("profile:issued")}{" "}
                 {formatDate(svc.created_at)}
               </span>
               {svc.expires_at && (
                 <>
                   <span>·</span>
                   <span className={styles.expiry}>
-                    <Calendar size={12} />
-                    до {formatDate(svc.expires_at)}
+                    <Calendar size={12} />{tr("profile:until")} {formatDate(svc.expires_at)}
                   </span>
                 </>
               )}
@@ -699,8 +701,8 @@ export const ServicesTab: React.FC = () => {
                 type="button"
                 className={styles.iconBtn}
                 onClick={() => toggleReveal(svc.id)}
-                title={isRevealed ? "Скрыть ключ" : "Показать ключ"}
-                aria-label={isRevealed ? "Скрыть ключ" : "Показать ключ"}
+                title={isRevealed ? tr("profile:hideKey") : tr("profile:showKey")}
+                aria-label={isRevealed ? tr("profile:hideKey") : tr("profile:showKey")}
               >
                 {isRevealed ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
@@ -711,7 +713,7 @@ export const ServicesTab: React.FC = () => {
               >
                 {copiedKey === `svc-${svc.id}` ? <Check size={14} /> : <Copy size={14} />}
                 <span>
-                  {copiedKey === `svc-${svc.id}` ? "Скопировано" : "Копировать"}
+                  {copiedKey === `svc-${svc.id}` ? tr("common:copied") : tr("common:copy")}
                 </span>
               </button>
             </div>
@@ -738,7 +740,7 @@ export const ServicesTab: React.FC = () => {
                 onClick={() => setActiveInstrSvc(svc)}
               >
                 <BookOpen size={14} />
-                <span>Инструкция по использованию</span>
+                <span>{tr("profile:usageInstructions")}</span>
               </button>
             )}
 
@@ -753,7 +755,7 @@ export const ServicesTab: React.FC = () => {
                   }
                 >
                   <Settings2 size={14} />
-                  <span>Управление услугой</span>
+                  <span>{tr("profile:serviceManagement")}</span>
                   <ChevronDown size={14} />
                 </button>
 
@@ -770,7 +772,7 @@ export const ServicesTab: React.FC = () => {
                         }}
                       >
                         <Snowflake size={14} />
-                        <span>Заморозить</span>
+                        <span>{tr("profile:freeze")}</span>
                       </button>
                     )}
 
@@ -785,7 +787,7 @@ export const ServicesTab: React.FC = () => {
                         }}
                       >
                         <Play size={14} />
-                        <span>Разморозить</span>
+                        <span>{tr("profile:unfreeze")}</span>
                       </button>
                     )}
 
@@ -825,14 +827,14 @@ export const ServicesTab: React.FC = () => {
                     onClick={() => void handleToggleAutoRenew(svc)}
                     title={
                       svc.auto_renew
-                        ? "Автопродление с баланса включено"
-                        : "Включить автопродление с баланса"
+                        ? tr("profile:autoRenewalFromBalanceEnabled")
+                        : tr("profile:enableAutoRenewalFromBalance")
                     }
                   >
                     <span className={styles.switchTrack} aria-hidden="true">
                       <span className={styles.switchThumb} />
                     </span>
-                    <span className={styles.switchLabel}>Автопродление</span>
+                    <span className={styles.switchLabel}>{tr("profile:autoRenewal")}</span>
                   </button>
                 )}
 
@@ -844,7 +846,7 @@ export const ServicesTab: React.FC = () => {
                     onClick={() => handleRenewService(svc)}
                   >
                     <RefreshCw size={14} />
-                    <span>Продлить</span>
+                    <span>{tr("profile:renew")}</span>
                   </button>
                 )}
               </div>
@@ -859,10 +861,8 @@ export const ServicesTab: React.FC = () => {
     <section className={styles.sectionCard}>
       <div className={styles.sectionTopBar}>
         <div className={styles.sectionHead}>
-          <h2 className={styles.sectionTitle}>УСЛУГИ И ЛИЦЕНЗИИ</h2>
-          <p className={styles.sectionSubtitle}>
-            Приобретённые ключи, доступы, конфигурации и инструкции по активации
-          </p>
+          <h2 className={styles.sectionTitle}>{tr("profile:servicesANDLICENSES")}</h2>
+          <p className={styles.sectionSubtitle}>{tr("profile:purchasedKeysAccessConfigurationsAndActivationInstructions")}</p>
         </div>
 
         <div className={styles.searchWrap}>
@@ -870,7 +870,7 @@ export const ServicesTab: React.FC = () => {
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Поиск по товару, ключу или #заказу..."
+            placeholder={tr("profile:searchByProductKeyOrOrder")}
             leftIcon={<Search size={15} />}
             rightSlot={
               searchInput ? (
@@ -878,7 +878,7 @@ export const ServicesTab: React.FC = () => {
                   type="button"
                   className={styles.clearSearchBtn}
                   onClick={() => setSearchInput("")}
-                  aria-label="Очистить поиск"
+                  aria-label={tr("common:clearSearch")}
                 >
                   <X size={14} />
                 </button>
@@ -900,21 +900,17 @@ export const ServicesTab: React.FC = () => {
             {debouncedQuery ? <Search size={24} /> : <Key size={26} />}
           </div>
           <h3 className={styles.emptyTitle}>
-            {debouncedQuery ? "Ничего не найдено" : "Активных услуг пока нет"}
+            {debouncedQuery ? tr("profile:nothingFound") : tr("profile:noActiveServicesYet")}
           </h3>
           <p className={styles.emptySubtitle}>
             {debouncedQuery
-              ? `По запросу «${debouncedQuery}» нет выданных товаров или услуг`
-              : "После оплаты товара цифровой ключ или доступ появится здесь мгновенно"}
+              ? tr("profile:noIssuedProductsOrServicesMatch", { arg0: debouncedQuery })
+              : tr("profile:afterYouPayTheDigitalKeyOrAccess")}
           </p>
           {debouncedQuery ? (
-            <Button variant="secondary" size="md" onClick={() => setSearchInput("")}>
-              Сбросить поиск
-            </Button>
+            <Button variant="secondary" size="md" onClick={() => setSearchInput("")}>{tr("profile:resetSearch")}</Button>
           ) : (
-            <Button variant="gradient" size="md" onClick={() => navigate("/catalog")}>
-              Перейти в каталог
-            </Button>
+            <Button variant="gradient" size="md" onClick={() => navigate("/catalog")}>{tr("profile:goToCatalog")}</Button>
           )}
         </div>
       ) : isMobile ? (
@@ -961,7 +957,7 @@ export const ServicesTab: React.FC = () => {
               {infiniteQuery.isFetchingNextPage && (
                 <div className={styles.loadingBatchPill}>
                   <Loader2 size={15} className={styles.spinIcon} />
-                  <span>Загрузка следующих услуг...</span>
+                  <span>{tr("profile:loadingMoreServices")}</span>
                 </div>
               )}
             </div>
@@ -976,7 +972,7 @@ export const ServicesTab: React.FC = () => {
         title={activeViewSvc ? resolveServiceTitle(activeViewSvc) : ""}
         subtitle={
           activeViewSvc
-            ? `Заказ #${activeViewSvc.id}${activeViewSvc.expires_at ? ` · до ${formatDate(activeViewSvc.expires_at)}` : ""}`
+            ? tr("profile:order2", { arg0: activeViewSvc.id, arg1: activeViewSvc.expires_at ? tr("profile:until2", { arg0: formatDate(activeViewSvc.expires_at) }) : "" })
             : undefined
         }
         maxWidth={560}
@@ -1012,20 +1008,19 @@ export const ServicesTab: React.FC = () => {
               }}
             >
               <div className={styles.metaLine}>
-                <span>Заказ #{activeViewSvc.id}</span>
+                <span>{tr("profile:order")}{activeViewSvc.id}</span>
                 <span>·</span>
                 <span>
                   {activeViewSvc.status === "provisioning" || activeViewSvc.status === "pending"
-                    ? "Создан"
-                    : "Выдан"}{" "}
+                    ? tr("profile:created")
+                    : tr("profile:issued")}{" "}
                   {formatDate(activeViewSvc.created_at)}
                 </span>
                 {activeViewSvc.expires_at && (
                   <>
                     <span>·</span>
                     <span className={styles.expiry}>
-                      <Calendar size={12} />
-                      до {formatDate(activeViewSvc.expires_at)}
+                      <Calendar size={12} />{tr("profile:until")} {formatDate(activeViewSvc.expires_at)}
                     </span>
                   </>
                 )}
@@ -1038,7 +1033,7 @@ export const ServicesTab: React.FC = () => {
                   variant: "muted" as const,
                 };
                 if (modalIsKey && activeViewSvc.status === "active") {
-                  modalMeta = { label: "Выдан", variant: "success" };
+                  modalMeta = { label: tr("profile:issued"), variant: "success" };
                 }
                 return (
                   <Badge
@@ -1069,8 +1064,8 @@ export const ServicesTab: React.FC = () => {
                 <Loader2 size={16} className="animate-spin" />
                 <span>
                   {activeViewSvc.status === "provisioning"
-                    ? "Идёт автоматическая настройка услуги..."
-                    : "Заказ ожидает подтверждения оплаты или доставки..."}
+                    ? tr("profile:theServiceIsBeingSetUpAutomatically")
+                    : tr("profile:theOrderIsAwaitingPaymentConfirmationOrDelivery")}
                 </span>
               </div>
             )}
@@ -1107,7 +1102,7 @@ export const ServicesTab: React.FC = () => {
                       <Copy size={14} />
                     )}
                     <span>
-                      {copiedKey === `svc-modal-${activeViewSvc.id}` ? "Скопировано" : "Копировать"}
+                      {copiedKey === `svc-modal-${activeViewSvc.id}` ? tr("common:copied") : tr("common:copy")}
                     </span>
                   </button>
                 </div>
@@ -1125,7 +1120,7 @@ export const ServicesTab: React.FC = () => {
                 }}
               >
                 <BookOpen size={14} />
-                <span>Инструкция по использованию</span>
+                <span>{tr("profile:usageInstructions")}</span>
               </button>
             )}
           </div>
@@ -1136,7 +1131,7 @@ export const ServicesTab: React.FC = () => {
       <Modal
         isOpen={Boolean(activeInstrSvc && activeInstrContent)}
         onClose={() => setActiveInstrSvc(null)}
-        title="ИНСТРУКЦИЯ ПО ИСПОЛЬЗОВАНИЮ"
+        title={tr("profile:usageINSTRUCTIONS")}
         subtitle={activeInstrSvc ? resolveServiceTitle(activeInstrSvc) : undefined}
         maxWidth={680}
         variant="sheet"
@@ -1159,7 +1154,7 @@ export const ServicesTab: React.FC = () => {
             isOpen={true}
             onClose={() => setRenewModalSvc(null)}
             serviceName={resolveServiceTitle(renewModalSvc)}
-            serviceSubtitle={`Продление заказа #${renewModalSvc.id}`}
+            serviceSubtitle={tr("profile:renewalOfOrder", { arg0: renewModalSvc.id })}
             currency={renewCurrency}
             basePrice={renewPrice}
             promoDiscount={0}
@@ -1177,8 +1172,8 @@ export const ServicesTab: React.FC = () => {
       <Modal
         isOpen={Boolean(pendingCustomModal)}
         onClose={() => setPendingCustomModal(null)}
-        title={pendingCustomModal?.actionDef.label || "Подтверждение действия"}
-        subtitle={pendingCustomModal ? `Заказ #${pendingCustomModal.svc.id}` : undefined}
+        title={pendingCustomModal?.actionDef.label || tr("profile:actionConfirmation")}
+        subtitle={pendingCustomModal ? tr("profile:order3", { arg0: pendingCustomModal.svc.id }) : undefined}
         maxWidth={440}
       >
         {pendingCustomModal && (
@@ -1193,9 +1188,7 @@ export const ServicesTab: React.FC = () => {
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {pendingCustomModal.activeMethod === "setup_required" ? (
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.9 }}>
-                      Это действие требует настройки и подтверждения по 2FA.
-                    </div>
+                    <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.9 }}>{tr("profile:thisActionRequires2FASetupAndConfirmation")}</div>
                     <Button
                       type="button"
                       variant="gradient"
@@ -1203,15 +1196,11 @@ export const ServicesTab: React.FC = () => {
                         setPendingCustomModal(null);
                         navigate("/profile?modal=2fa");
                       }}
-                    >
-                      Настроить 2FA
-                    </Button>
+                    >{tr("profile:setUp2FA")}</Button>
                   </div>
                 ) : pendingCustomModal.activeMethod === "2fa" ? (
                   <>
-                    <div style={{ fontSize: 13, opacity: 0.85 }}>
-                      Введите 6-значный код из приложения-аутентификатора (2FA):
-                    </div>
+                    <div style={{ fontSize: 13, opacity: 0.85 }}>{tr("profile:enterThe6DigitCodeFromTheAuthenticator")}</div>
                     <OTPInput
                       value={pendingCustomModal.verifyCode}
                       onChange={(val) =>
@@ -1245,8 +1234,8 @@ export const ServicesTab: React.FC = () => {
                           }}
                         >
                           {pendingCustomModal.sendingEmail
-                            ? "Отправка кода..."
-                            : "Подтвердить по email"}
+                            ? tr("profile:sendingCode")
+                            : tr("profile:confirmByEmail")}
                         </button>
                       )}
                   </>
@@ -1254,11 +1243,11 @@ export const ServicesTab: React.FC = () => {
                   <>
                     <div style={{ fontSize: 13, opacity: 0.85 }}>
                       {pendingCustomModal.emailSent
-                        ? "Введите одноразовый код, отправленный на вашу почту:"
-                        : "Запросите одноразовый код на вашу почту:"}
+                        ? tr("profile:enterTheOneTimeCodeSentToYour")
+                        : tr("profile:requestAOneTimeCodeToYourEmail")}
                     </div>
                     <Input
-                      placeholder="Код из письма (6 цифр)"
+                      placeholder={tr("profile:codeFromTheEmail6Digits")}
                       value={pendingCustomModal.verifyCode}
                       onChange={(e) =>
                         setPendingCustomModal((prev) =>
@@ -1282,10 +1271,10 @@ export const ServicesTab: React.FC = () => {
                         }}
                       >
                         {pendingCustomModal.sendingEmail
-                          ? "Отправка..."
+                          ? tr("profile:sending")
                           : pendingCustomModal.emailSent
-                          ? "Отправить код повторно"
-                          : "Отправить код на email"}
+                          ? tr("profile:sendTheCodeAgain")
+                          : tr("profile:sendCodeToEmail2")}
                       </button>
                       {twofaStatus?.enabled &&
                         pendingCustomModal.verifyRequired === "2fa_or_email" && (
@@ -1305,9 +1294,7 @@ export const ServicesTab: React.FC = () => {
                               cursor: "pointer",
                               textDecoration: "underline",
                             }}
-                          >
-                            Вернуться к 2FA
-                          </button>
+                          >{tr("profile:backTo2FA")}</button>
                         )}
                     </div>
                   </>
@@ -1321,9 +1308,7 @@ export const ServicesTab: React.FC = () => {
                   type="button"
                   variant="secondary"
                   onClick={() => setPendingCustomModal(null)}
-                >
-                  Отмена
-                </Button>
+                >{tr("common:cancel")}</Button>
                 <Button
                   type="button"
                   variant={pendingCustomModal.actionDef.variant === "danger" ? "danger" : "gradient"}
@@ -1342,7 +1327,7 @@ export const ServicesTab: React.FC = () => {
                     )
                   }
                 >
-                  {runningAction ? "Выполнение..." : "Подтвердить"}
+                  {runningAction ? tr("profile:running") : tr("common:confirm")}
                 </Button>
               </div>
             )}

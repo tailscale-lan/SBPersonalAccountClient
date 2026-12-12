@@ -1,3 +1,5 @@
+import { getLocale } from "@/i18n"
+import { errorCode, errorMessage } from "@/i18n/errors"
 import { buildApiUrl } from "@/config/env"
 
 export const AUTH_UNAUTHORIZED_EVENT = "sb:auth:unauthorized"
@@ -16,10 +18,12 @@ export function purgeLegacyAuthStorage(): void {
 
 export class ApiError extends Error {
   status: number
+  code?: string
   detail: string
 
-  constructor(status: number, detail: string) {
-    super(detail)
+  constructor(status: number, detail: string, code?: string) {
+    super(errorMessage(detail, code))
+    this.code = errorCode(detail, code)
     this.name = "ApiError"
     this.status = status
     this.detail = detail
@@ -50,6 +54,7 @@ export async function refreshAccessToken(): Promise<boolean> {
       try {
         const headers: Record<string, string> = {
           Accept: "application/json",
+          "X-SB-Locale": getLocale(),
         }
         const csrf = getCsrfToken()
         if (csrf) {
@@ -95,6 +100,7 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
 
   const headers: Record<string, string> = {
     Accept: "application/json",
+    "X-SB-Locale": getLocale(),
     ...((fetchOptions.headers as Record<string, string>) || {}),
   }
 
@@ -128,9 +134,11 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
   }
 
   if (!res.ok) {
+    let code: string | undefined
     let detail = `Request failed (${res.status})`
     try {
       const errJson = await res.json()
+      if (typeof errJson.code === "string") code = errJson.code
       if (typeof errJson.detail === "string") {
         detail = errJson.detail
       } else if (Array.isArray(errJson.detail)) {
@@ -149,7 +157,7 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
     } catch {
       // Body is not JSON
     }
-    throw new ApiError(res.status, detail)
+    throw new ApiError(res.status, detail, code)
   }
 
   if (res.status === 204) {

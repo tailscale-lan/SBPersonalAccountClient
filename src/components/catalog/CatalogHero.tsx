@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react";
 import { MaskText } from "@/components/motion";
 import { Input } from "@/components/ui/Input/Input";
@@ -20,6 +21,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
   onSearchChange,
   totalCount,
 }) => {
+  const { t: tr } = useTranslation()
   return (
     <section
       className={styles.hero}
@@ -38,20 +40,20 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
         <div className={styles.topMeta}>
           <span className={styles.badge}>
             <Layers size={13} />
-            <span>{activeCategory ? activeCategory.name : "Официальный каталог"}</span>
+            <span>{activeCategory ? activeCategory.name : tr("catalog:officialCatalog")}</span>
           </span>
-          <span className={styles.counter}>{totalCount} позиций</span>
+          <span className={styles.counter}>{totalCount} {tr("catalog:items")}</span>
         </div>
 
         <h1 className={styles.title}>
           <MaskText direction="up" duration={600}>
-            {activeCategory ? activeCategory.name : "Каталог товаров и услуг"}
+            {activeCategory ? activeCategory.name : tr("catalog:productAndServiceCatalog")}
           </MaskText>
         </h1>
 
         <p className={styles.subtitle}>
           {activeCategory?.description ||
-            "Цифровые ключи, подписки и автоматическая выдача сразу после оплаты"}
+            tr("catalog:digitalKeysSubscriptionsAndAutomaticDeliveryRightAfter")}
         </p>
       </div>
 
@@ -60,7 +62,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Найти товар или услугу..."
+          placeholder={tr("catalog:findAProductOrService")}
           leftIcon={<Search size={17} />}
           rightSlot={
             searchQuery ? (
@@ -68,7 +70,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                 type="button"
                 className={styles.clearBtn}
                 onClick={() => onSearchChange("")}
-                aria-label="Очистить поиск"
+                aria-label={tr("common:clearSearch")}
               >
                 <X size={15} />
               </button>

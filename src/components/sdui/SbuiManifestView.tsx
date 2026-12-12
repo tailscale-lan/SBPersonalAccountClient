@@ -1,3 +1,6 @@
+import { localizeNode, useSbuiLocale } from "@unvislate/sbui-sdk/components/locale"
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@unvislate/sbui-sdk/components/dialog";
@@ -34,9 +37,9 @@ function interpolateString(raw: string, ctx: Record<string, unknown>): string {
 
 function interpolateNode(
   node: ExtendedSchemaNode,
-  ctx: Record<string, unknown>
+  ctx: Record<string, unknown>, locale: string
 ): ExtendedSchemaNode {
-  const clone: Record<string, unknown> = { ...node };
+  const clone: Record<string, unknown> = { ...localizeNode(node, locale) };
   const templateKeys = [
     "content",
     "value",
@@ -84,7 +87,7 @@ function interpolateNode(
   }
   if (Array.isArray(clone.children)) {
     clone.children = (clone.children as ExtendedSchemaNode[]).map((child) =>
-      interpolateNode(child, ctx)
+      interpolateNode(child, ctx, locale)
     );
   }
   return clone as unknown as ExtendedSchemaNode;
@@ -140,7 +143,7 @@ export function extractServiceViewSchema(
   const triggerLabel =
     (typeof pub.view_trigger_label === "string" && pub.view_trigger_label) ||
     catalogManifest?.view_trigger_label ||
-    "Открыть доступ";
+    translate("sdui:grantAccess");
 
   const hideKey = Boolean(pub.hide_key ?? catalogManifest?.hide_key);
 
@@ -173,6 +176,7 @@ export const SbuiManifestView: React.FC<SbuiManifestViewProps> = ({
   onOpenInstruction,
   onServiceAction,
 }) => {
+  const { t: tr } = useTranslation()
   const [formState, setFormState] = useState<Record<string, unknown>>({});
   const [activeDialogNode, setActiveDialogNode] = useState<{
     title?: string;
@@ -192,7 +196,7 @@ export const SbuiManifestView: React.FC<SbuiManifestViewProps> = ({
       instruction_md: instruction ?? pub.instruction_md ?? "",
       id: service.id,
       status: service.status,
-      expires_at: service.expires_at ? formatDate(service.expires_at) : "Бессрочно",
+      expires_at: service.expires_at ? formatDate(service.expires_at) : tr("sdui:noExpiry"),
       service: {
         id: service.service_id,
         name: serviceTitle,
@@ -201,14 +205,15 @@ export const SbuiManifestView: React.FC<SbuiManifestViewProps> = ({
         id: service.id,
         status: service.status,
         created_at: formatDate(service.created_at),
-        expires_at: service.expires_at ? formatDate(service.expires_at) : "Бессрочно",
+        expires_at: service.expires_at ? formatDate(service.expires_at) : tr("sdui:noExpiry"),
       },
     };
-  }, [service, serviceTitle, extractedKey, instruction]);
+  }, [tr, service, serviceTitle, extractedKey, instruction]);
 
+  const { locale } = useSbuiLocale()
   const resolvedSchema = useMemo(
-    () => interpolateNode(schema, templateContext),
-    [schema, templateContext]
+    () => interpolateNode(schema, templateContext, locale),
+    [schema, templateContext, locale]
   );
 
   const handleAction: SchemaActionHandler = async (action, payload) => {
@@ -217,9 +222,9 @@ export const SbuiManifestView: React.FC<SbuiManifestViewProps> = ({
       if (!targetVal) return;
       try {
         await navigator.clipboard.writeText(targetVal);
-        toast.success("Скопировано в буфер обмена");
+        toast.success(tr("sdui:copiedToClipboard"));
       } catch {
-        toast.error("Не удалось скопировать");
+        toast.error(tr("common:failedToCopy"));
       }
       return;
     }
@@ -228,7 +233,7 @@ export const SbuiManifestView: React.FC<SbuiManifestViewProps> = ({
       if (isSafeActionUrl(payload.url)) {
         window.open(payload.url, "_blank", "noopener,noreferrer");
       } else {
-        toast.error("Недопустимая ссылка");
+        toast.error(tr("sdui:invalidLink"));
       }
       return;
     }
@@ -275,7 +280,7 @@ export const SbuiManifestView: React.FC<SbuiManifestViewProps> = ({
         <Dialog
           open={true}
           onClose={() => setActiveDialogNode(null)}
-          title={activeDialogNode.title || "Информация"}
+          title={activeDialogNode.title || tr("sdui:information")}
           description={activeDialogNode.description}
         >
           {Array.isArray(activeDialogNode.children) &&

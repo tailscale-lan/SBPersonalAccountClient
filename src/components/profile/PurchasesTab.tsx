@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -39,14 +41,14 @@ const STATUS_META: Record<
   string,
   { label: string; variant: "success" | "warning" | "danger" | "muted" }
 > = {
-  paid: { label: "Оплачен", variant: "success" },
-  succeeded: { label: "Оплачен", variant: "success" },
-  pending: { label: "Ожидает оплаты", variant: "warning" },
-  wait: { label: "В обработке", variant: "warning" },
-  refunded: { label: "Возврат", variant: "muted" },
-  failed: { label: "Ошибка", variant: "danger" },
-  cancelled: { label: "Отменён", variant: "muted" },
-  expired: { label: "Истёк", variant: "muted" },
+  paid: { get label() { return translate("profile:paid") }, variant: "success" },
+  succeeded: { get label() { return translate("profile:paid") }, variant: "success" },
+  pending: { get label() { return translate("profile:awaitingPayment") }, variant: "warning" },
+  wait: { get label() { return translate("profile:processing") }, variant: "warning" },
+  refunded: { get label() { return translate("profile:refund") }, variant: "muted" },
+  failed: { get label() { return translate("profile:error") }, variant: "danger" },
+  cancelled: { get label() { return translate("profile:cancelled") }, variant: "muted" },
+  expired: { get label() { return translate("profile:expired") }, variant: "muted" },
 };
 
 function parsePositivePage(raw: string | null): number {
@@ -63,6 +65,7 @@ function isConvertedPayment(p: PaymentInvoice): boolean {
 }
 
 export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) => {
+  const { t: tr } = useTranslation()
   const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parsePositivePage(searchParams.get("page"));
@@ -164,10 +167,10 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
     const targetLabel =
       p.description ||
       (p.target === "balance"
-        ? "Пополнение баланса"
+        ? tr("modals:balanceTopUp")
         : p.user_svc_id
-          ? `Оплата заказа #${p.user_svc_id}`
-          : `Счёт #${p.id}`);
+          ? tr("modals:paymentForOrder", { arg0: p.user_svc_id })
+          : tr("modals:bill", { arg0: p.id }));
     const payHref = p.payment_url || p.pay_url;
     const cur = p.currency || defaultCurrency;
     const converted = isConvertedPayment(p);
@@ -208,9 +211,9 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.payLink}
-                title="Перейти к оплате"
+                title={tr("profile:goToPayment")}
               >
-                <span>Оплатить</span>
+                <span>{tr("profile:pay")}</span>
                 <ExternalLink size={12} />
               </a>
             )}
@@ -223,10 +226,8 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
   return (
     <section className={styles.sectionCard}>
       <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>ИСТОРИЯ ПОКУПОК</h2>
-        <p className={styles.sectionSubtitle}>
-          Все ваши пополнения баланса и прямые оплаты заказов
-        </p>
+        <h2 className={styles.sectionTitle}>{tr("profile:purchaseHISTORY")}</h2>
+        <p className={styles.sectionSubtitle}>{tr("profile:allYourBalanceTopUpsAndDirectOrder")}</p>
       </div>
 
       {isLoading ? (
@@ -240,10 +241,8 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
           <div className={styles.emptyIconWrap}>
             <ShoppingBag size={26} />
           </div>
-          <h3 className={styles.emptyTitle}>История покупок пуста</h3>
-          <p className={styles.emptySubtitle}>
-            Здесь будут отображаться все ваши платежи, счета и пополнения баланса
-          </p>
+          <h3 className={styles.emptyTitle}>{tr("profile:purchaseHistoryIsEmpty")}</h3>
+          <p className={styles.emptySubtitle}>{tr("profile:allYourPaymentsBillsAndBalanceTopUps")}</p>
         </div>
       ) : isMobile ? (
         <>
@@ -289,7 +288,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
               {infiniteQuery.isFetchingNextPage && (
                 <div className={styles.loadingBatchPill}>
                   <Loader2 size={15} className={styles.spinIcon} />
-                  <span>Загрузка следующих платежей...</span>
+                  <span>{tr("profile:loadingMorePayments")}</span>
                 </div>
               )}
             </div>

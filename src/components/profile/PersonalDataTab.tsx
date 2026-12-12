@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -60,6 +61,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
   onUserUpdated,
   onLogout,
 }) => {
+  const { t: tr } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams();
   const { copy } = useCopy();
   const handledQueryActionRef = useRef<string | null>(null);
@@ -153,9 +155,9 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       setDisabling2Fa(true);
       await request2faEmailReset();
       setEmailResetSent(true);
-      toast.success("Код для сброса 2FA отправлен на подтверждённую почту");
+      toast.success(tr("profile:a2FAResetCodeWasSentToYour"));
     } catch (err) {
-      toast.error(getErrorMsg(err, "Сброс 2FA по почте недоступен"));
+      toast.error(getErrorMsg(err, tr("profile:2faResetByEmailIsUnavailable")));
     } finally {
       setDisabling2Fa(false);
     }
@@ -167,7 +169,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
     try {
       setDisabling2Fa(true);
       await confirm2faEmailReset(emailResetCode.trim());
-      toast.success("2FA сброшена");
+      toast.success(tr("profile:2faReset"));
       setTwoFaDisableOpen(false);
       setEmailResetMode(false);
       setEmailResetSent(false);
@@ -176,7 +178,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       refetch2FA();
       onUserUpdated();
     } catch (err) {
-      toast.error(getErrorMsg(err, "Неверный или истёкший код"));
+      toast.error(getErrorMsg(err, tr("profile:invalidOrExpiredCode")));
     } finally {
       setDisabling2Fa(false);
     }
@@ -193,11 +195,11 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       a.download = `saviorbill-data-${user.id}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success("Архив персональных данных сформирован");
+      toast.success(tr("profile:personalDataArchiveCreated"));
       setGdprBypassCode("");
       void refetchGdpr();
     } catch (err) {
-      toast.error(getErrorMsg(err, "Не удалось выгрузить данные"));
+      toast.error(getErrorMsg(err, tr("profile:failedToExportData")));
       void refetchGdpr();
     } finally {
       setGdprExporting(false);
@@ -213,11 +215,11 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
           ? { confirm: true, totp_code: gdprDeleteSecret.trim() }
           : { confirm: true, password: gdprDeleteSecret }
       );
-      toast.success("Аккаунт анонимизирован и деактивирован");
+      toast.success(tr("profile:accountAnonymizedAndDeactivated"));
       setGdprDeleteOpen(false);
       onLogout();
     } catch (err) {
-      toast.error(getErrorMsg(err, "Не удалось удалить аккаунт"));
+      toast.error(getErrorMsg(err, tr("profile:failedToDeleteTheAccount")));
     } finally {
       setGdprDeleting(false);
     }
@@ -227,17 +229,17 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
     e.preventDefault();
     const clean = newNickname.trim();
     if (clean.length < 3) {
-      toast.error("Никнейм должен содержать минимум 3 символа");
+      toast.error(tr("profile:theNicknameMustBeAtLeast3Characters"));
       return;
     }
     try {
       setSavingNickname(true);
       await changeNickname(clean);
       await onUserUpdated();
-      toast.success("Никнейм обновлен");
+      toast.success(tr("profile:nicknameUpdated"));
       setNicknameOpen(false);
     } catch (err) {
-      toast.error(getErrorMsg(err, "Ошибка смены никнейма"));
+      toast.error(getErrorMsg(err, tr("profile:nicknameChangeError")));
     } finally {
       setSavingNickname(false);
     }
@@ -247,19 +249,19 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
     e.preventDefault();
     const clean = (newEmailDraft ?? user.email ?? "").trim();
     if (!clean.includes("@")) {
-      toast.error("Введите корректный email");
+      toast.error(tr("profile:enterAValidEmail"));
       return;
     }
     try {
       setSavingEmail(true);
       await changeEmail(clean);
       await onUserUpdated();
-      toast.success("Почта обновлена");
+      toast.success(tr("profile:emailUpdated"));
       setEmailOpen(false);
       setNewEmailDraft(null);
       clearModalQueryParam();
     } catch (err) {
-      toast.error(getErrorMsg(err, "Ошибка обновления почты"));
+      toast.error(getErrorMsg(err, tr("profile:emailUpdateError")));
     } finally {
       setSavingEmail(false);
     }
@@ -268,23 +270,23 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
   const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 8) {
-      toast.error("Новый пароль должен содержать от 8 символов");
+      toast.error(tr("profile:theNewPasswordMustBeAtLeast8"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error("Пароли не совпадают");
+      toast.error(tr("profile:passwordsDoNotMatch"));
       return;
     }
     try {
       setSavingPassword(true);
       await changePassword(currentPassword, newPassword);
-      toast.success("Пароль успешно изменен");
+      toast.success(tr("profile:passwordChanged"));
       setPasswordOpen(false);
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err) {
-      toast.error(getErrorMsg(err, "Ошибка смены пароля"));
+      toast.error(getErrorMsg(err, tr("profile:passwordChangeError")));
     } finally {
       setSavingPassword(false);
     }
@@ -298,9 +300,9 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       setRecoveryCodes(null);
       setTwoFaSetupOpen(true);
     } catch (err) {
-      toast.error(getErrorMsg(err, "Не удалось запустить настройку 2FA"));
+      toast.error(getErrorMsg(err, tr("profile:failedToStartThe2FASetup")));
     }
-  }, []);
+  }, [tr]);
 
   const clearModalQueryParam = useCallback(() => {
     const keysToClear = ["action", "modal", "open", "email", "2fa", "totp"];
@@ -367,7 +369,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
   const handleConfirm2FA = async (e: React.FormEvent) => {
     e.preventDefault();
     if (twoFaCode.trim().length !== 6) {
-      toast.error("Введите 6-значный код");
+      toast.error(tr("profile:enterThe6DigitCode"));
       return;
     }
     try {
@@ -375,11 +377,11 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       const res = await enable2fa(twoFaCode.trim());
       setRecoveryCodes(res.recovery_codes || []);
       clearModalQueryParam();
-      toast.success("Двухфакторная защита активирована!");
+      toast.success(tr("profile:twoFactorProtectionEnabled"));
       refetch2FA();
       onUserUpdated();
     } catch (err) {
-      toast.error(getErrorMsg(err, "Неверный код подтверждения"));
+      toast.error(getErrorMsg(err, tr("profile:invalidConfirmationCode")));
     } finally {
       setEnabling2Fa(false);
     }
@@ -389,20 +391,20 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
     e.preventDefault();
     const val = disablePassword.trim();
     if (!val) {
-      toast.error("Введите код из приложения или резервный код");
+      toast.error(tr("profile:enterACodeFromTheAppOrA"));
       return;
     }
     try {
       setDisabling2Fa(true);
       await disable2fa({ code: val });
-      toast.success("Двухфакторная защита отключена");
+      toast.success(tr("profile:twoFactorProtectionDisabled"));
       setTwoFaDisableOpen(false);
       clearModalQueryParam();
       setDisablePassword("");
       refetch2FA();
       onUserUpdated();
     } catch (err) {
-      toast.error(getErrorMsg(err, "Не удалось отключить 2FA"));
+      toast.error(getErrorMsg(err, tr("profile:failedToDisable2FA")));
     } finally {
       setDisabling2Fa(false);
     }
@@ -411,10 +413,10 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
   const handleRevoke = async (sessionId: string | number) => {
     try {
       await revokeSession(sessionId);
-      toast.success("Сессия завершена");
+      toast.success(tr("profile:sessionEnded"));
       refetchSessions();
     } catch (err) {
-      toast.error(getErrorMsg(err, "Ошибка завершения сессии"));
+      toast.error(getErrorMsg(err, tr("profile:errorEndingTheSession")));
     }
   };
 
@@ -424,10 +426,10 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       for (const s of others) {
         await revokeSession(s.session_id);
       }
-      toast.success("Остальные сессии завершены");
+      toast.success(tr("profile:otherSessionsEnded"));
       refetchSessions();
     } catch (err) {
-      toast.error(getErrorMsg(err, "Ошибка завершения сессий"));
+      toast.error(getErrorMsg(err, tr("profile:errorEndingTheSessions")));
     }
   };
 
@@ -438,17 +440,15 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       {/* Section 1: Personal Data & Security */}
       <section className={styles.sectionCard}>
         <div className={styles.sectionHead}>
-          <h2 className={styles.sectionTitle}>ЛИЧНЫЕ ДАННЫЕ И БЕЗОПАСНОСТЬ</h2>
-          <p className={styles.sectionSubtitle}>
-            Управление учетной записью, почтой, паролем и двухфакторной защитой
-          </p>
+          <h2 className={styles.sectionTitle}>{tr("profile:personalDATAANDSECURITY")}</h2>
+          <p className={styles.sectionSubtitle}>{tr("profile:manageYourAccountEmailPasswordAndTwoFactor")}</p>
         </div>
 
         <div className={styles.fieldsGrid}>
           {/* Nickname */}
           <div className={styles.fieldRow}>
             <div className={styles.fieldMeta}>
-              <span className={styles.fieldLabel}>Ваш никнейм</span>
+              <span className={styles.fieldLabel}>{tr("profile:yourNickname")}</span>
               <div className={styles.fieldValRow}>
                 <User size={15} className={styles.fieldIcon} />
                 <span className={styles.fieldValue}>{user.login}</span>
@@ -461,18 +461,16 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                 setNewNickname(user.login || "");
                 setNicknameOpen(true);
               }}
-            >
-              Изменить
-            </Button>
+            >{tr("profile:edit")}</Button>
           </div>
 
           {/* Email */}
           <div className={styles.fieldRow}>
             <div className={styles.fieldMeta}>
-              <span className={styles.fieldLabel}>Электронная почта</span>
+              <span className={styles.fieldLabel}>{tr("common:email")}</span>
               <div className={styles.fieldValRow}>
                 <Mail size={15} className={styles.fieldIcon} />
-                <span className={styles.fieldValue}>{user.email || "Не привязана"}</span>
+                <span className={styles.fieldValue}>{user.email || tr("profile:notLinked")}</span>
               </div>
             </div>
             <Button
@@ -483,38 +481,32 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                 setEmailOpen(true);
                 setModalQueryParam("email");
               }}
-            >
-              Изменить
-            </Button>
+            >{tr("profile:edit")}</Button>
           </div>
 
           {/* Password */}
           <div className={styles.fieldRow}>
             <div className={styles.fieldMeta}>
-              <span className={styles.fieldLabel}>Пароль аккаунта</span>
+              <span className={styles.fieldLabel}>{tr("profile:accountPassword")}</span>
               <div className={styles.fieldValRow}>
                 <Key size={15} className={styles.fieldIcon} />
                 <span className={styles.fieldValue}>••••••••••••</span>
               </div>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => setPasswordOpen(true)}>
-              Изменить
-            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setPasswordOpen(true)}>{tr("profile:edit")}</Button>
           </div>
 
           {/* 2FA */}
           <div className={styles.fieldRow}>
             <div className={styles.fieldMeta}>
-              <span className={styles.fieldLabel}>Двухфакторная защита</span>
+              <span className={styles.fieldLabel}>{tr("profile:twoFactorProtection")}</span>
               <div className={styles.fieldValRow}>
                 <Shield size={15} className={styles.fieldIcon} />
                 <span className={styles.fieldValue}>
-                  {twoFaStatus?.enabled ? "2FA активна" : "Не настроена"}
+                  {twoFaStatus?.enabled ? tr("profile:2faActive") : tr("profile:notSetUp")}
                 </span>
                 {twoFaStatus?.enabled && (
-                  <Badge variant="success" size="sm" dot>
-                    Вкл
-                  </Badge>
+                  <Badge variant="success" size="sm" dot>{tr("profile:on")}</Badge>
                 )}
               </div>
             </div>
@@ -526,9 +518,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                   setTwoFaDisableOpen(true);
                   setModalQueryParam("2fa");
                 }}
-              >
-                Отключить
-              </Button>
+              >{tr("profile:disable")}</Button>
             ) : (
               <Button
                 variant="primary"
@@ -537,9 +527,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                   setModalQueryParam("2fa");
                   void handleStart2FA();
                 }}
-              >
-                Включить
-              </Button>
+              >{tr("profile:enable")}</Button>
             )}
           </div>
         </div>
@@ -549,14 +537,11 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       <section className={styles.sectionCard}>
         <div className={styles.sectionHeadBetween}>
           <div>
-            <h2 className={styles.sectionTitle}>АКТИВНЫЕ СЕССИИ</h2>
-            <p className={styles.sectionSubtitle}>
-              Устройства и браузеры с доступом к вашему кабинету
-            </p>
+            <h2 className={styles.sectionTitle}>{tr("profile:activeSESSIONS")}</h2>
+            <p className={styles.sectionSubtitle}>{tr("profile:devicesAndBrowsersWithAccessToYourAccount")}</p>
           </div>
           {otherSessionsCount > 0 && (
-            <Button variant="outline" size="sm" onClick={handleRevokeOthers}>
-              Завершить остальные ({otherSessionsCount})
+            <Button variant="outline" size="sm" onClick={handleRevokeOthers}>{tr("profile:endOtherSessions")}{otherSessionsCount})
             </Button>
           )}
         </div>
@@ -572,7 +557,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
               <Skeleton height={58} rounded="md" />
             </>
           ) : sessions.length === 0 ? (
-            <p className={styles.emptyText}>Активные сессии не найдены</p>
+            <p className={styles.emptyText}>{tr("profile:noActiveSessionsFound")}</p>
           ) : (
             sessions.map((sess) => {
               const parsed = parseUserAgent(sess.user_agent || "");
@@ -590,13 +575,11 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                         {parsed.browser} · {parsed.os}
                       </span>
                       {sess.is_current && (
-                        <Badge variant="success" size="sm">
-                          Текущая
-                        </Badge>
+                        <Badge variant="success" size="sm">{tr("profile:current")}</Badge>
                       )}
                     </div>
                     <div className={styles.sessionSub}>
-                      <span>IP: {sess.ip || "Не определен"}</span>
+                      <span>{tr("profile:ip")} {sess.ip || tr("profile:notDetermined")}</span>
                       <span>·</span>
                       <span>{formatDateTime(sess.created_at)}</span>
                     </div>
@@ -607,8 +590,8 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                       type="button"
                       className={styles.revokeBtn}
                       onClick={() => handleRevoke(sess.session_id)}
-                      title="Завершить сессию"
-                      aria-label="Завершить сессию"
+                      title={tr("profile:endSession")}
+                      aria-label={tr("profile:endSession")}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -625,31 +608,27 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
             size="sm"
             icon={<LogOut size={15} />}
             onClick={onLogout}
-          >
-            Выйти из аккаунта
-          </Button>
+          >{tr("profile:signOut")}</Button>
         </div>
       </section>
 
       {gdprStatus?.enabled && (
         <section className={styles.sectionCard}>
           <div className={styles.sectionHead}>
-            <h2 className={styles.sectionTitle}>ПРИВАТНОСТЬ И GDPR</h2>
-            <p className={styles.sectionSubtitle}>
-              Управление персональными данными и правами субъекта данных
-            </p>
+            <h2 className={styles.sectionTitle}>{tr("profile:privacyANDGDPR")}</h2>
+            <p className={styles.sectionSubtitle}>{tr("profile:managePersonalDataAndDataSubjectRights")}</p>
           </div>
           <div className={styles.actionsList}>
             {gdprStatus.export_enabled && (
               <div className={styles.actionRow} style={{ flexWrap: "wrap", gap: "12px" }}>
                 <div className={styles.actionInfo}>
-                  <span className={styles.actionTitle}>Выгрузка персональных данных</span>
+                  <span className={styles.actionTitle}>{tr("profile:personalDataExport")}</span>
                   <span className={styles.actionDesc}>
                     {gdprStatus.cooldown_remaining_sec > 0
-                      ? `Задержка безопасности после смены почты/пароля: осталось ~${Math.ceil(gdprStatus.cooldown_remaining_sec / 60)} мин.`
+                      ? tr("profile:securityDelayAfterAnEmailPasswordChangeMin", { arg0: Math.ceil(gdprStatus.cooldown_remaining_sec / 60) })
                       : gdprStatus.rate_limit_remaining_sec > 0
-                        ? `Повторная выгрузка будет доступна через ~${Math.ceil(gdprStatus.rate_limit_remaining_sec / 60)} мин.`
-                        : "Скачать JSON-архив профиля, истории email, заказов и платежей."}
+                        ? tr("profile:anotherExportWillBeAvailableInMin", { arg0: Math.ceil(gdprStatus.rate_limit_remaining_sec / 60) })
+                        : tr("profile:downloadAJSONArchiveOfYourProfileEmail")}
                   </span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
@@ -657,7 +636,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                     gdprStatus.allow_cooldown_bypass_with_2fa &&
                     twoFaStatus?.enabled && (
                       <Input
-                        placeholder="Код 2FA для обхода"
+                        placeholder={tr("profile:2faCodeToBypass")}
                         value={gdprBypassCode}
                         onChange={(e) => setGdprBypassCode(e.target.value)}
                       />
@@ -667,19 +646,15 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                     size="sm"
                     loading={gdprExporting}
                     onClick={handleExportGdpr}
-                  >
-                    Скачать JSON
-                  </Button>
+                  >{tr("profile:downloadJSON")}</Button>
                 </div>
               </div>
             )}
             {gdprStatus.erasure_enabled && (
               <div className={styles.actionRow}>
                 <div className={styles.actionInfo}>
-                  <span className={styles.actionTitle}>Удаление и анонимизация аккаунта</span>
-                  <span className={styles.actionDesc}>
-                    Необратимая очистка персональных данных (email, пароль, OAuth) с сохранением финансовой истории.
-                  </span>
+                  <span className={styles.actionTitle}>{tr("profile:accountDeletionAndAnonymization")}</span>
+                  <span className={styles.actionDesc}>{tr("profile:irreversibleRemovalOfPersonalDataEmailPasswordOAuth")}</span>
                 </div>
                 <Button
                   variant="danger"
@@ -688,9 +663,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                     setGdprDeleteSecret("");
                     setGdprDeleteOpen(true);
                   }}
-                >
-                  Удалить аккаунт
-                </Button>
+                >{tr("profile:deleteAccount")}</Button>
               </div>
             )}
           </div>
@@ -701,13 +674,13 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       <Modal
         isOpen={nicknameOpen}
         onClose={() => setNicknameOpen(false)}
-        title="Смена никнейма"
-        subtitle="Укажите новый никнейм для вашего профиля"
+        title={tr("profile:changeNickname")}
+        subtitle={tr("profile:enterANewNicknameForYourProfile")}
         maxWidth={420}
       >
         <form onSubmit={handleSaveNickname} className={styles.modalForm}>
           <Input
-            label="Новый никнейм"
+            label={tr("profile:newNickname")}
             type="text"
             value={newNickname}
             onChange={(e) => setNewNickname(e.target.value)}
@@ -717,9 +690,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
             required
             autoFocus
           />
-          <Button type="submit" variant="gradient" size="lg" loading={savingNickname} className={styles.fullBtn}>
-            Сохранить никнейм
-          </Button>
+          <Button type="submit" variant="gradient" size="lg" loading={savingNickname} className={styles.fullBtn}>{tr("profile:saveNickname")}</Button>
         </form>
       </Modal>
 
@@ -730,13 +701,13 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
           setNewEmailDraft(null);
           clearModalQueryParam();
         }}
-        title="Изменение почты"
-        subtitle="Введите актуальный адрес электронной почты"
+        title={tr("profile:changeEmail")}
+        subtitle={tr("profile:enterYourCurrentEmailAddress")}
         maxWidth={420}
       >
         <form onSubmit={handleSaveEmail} className={styles.modalForm}>
           <Input
-            label="Электронная почта"
+            label={tr("common:email")}
             type="email"
             value={effectiveNewEmail}
             onChange={(e) => setNewEmailDraft(e.target.value)}
@@ -744,22 +715,20 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
             required
             autoFocus
           />
-          <Button type="submit" variant="gradient" size="lg" loading={savingEmail} className={styles.fullBtn}>
-            Сохранить почту
-          </Button>
+          <Button type="submit" variant="gradient" size="lg" loading={savingEmail} className={styles.fullBtn}>{tr("profile:saveEmail")}</Button>
         </form>
       </Modal>
 
       <Modal
         isOpen={passwordOpen}
         onClose={() => setPasswordOpen(false)}
-        title="Смена пароля"
-        subtitle="Минимальная длина нового пароля — 8 символов"
+        title={tr("profile:changePassword")}
+        subtitle={tr("profile:theNewPasswordMustBeAtLeast82")}
         maxWidth={430}
       >
         <form onSubmit={handleSavePassword} className={styles.modalForm}>
           <Input
-            label="Текущий пароль"
+            label={tr("profile:currentPassword")}
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -768,7 +737,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
             autoFocus
           />
           <Input
-            label="Новый пароль"
+            label={tr("common:newPassword")}
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
@@ -777,7 +746,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
             required
           />
           <Input
-            label="Повторите новый пароль"
+            label={tr("profile:repeatTheNewPassword")}
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
@@ -785,9 +754,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
             minLength={8}
             required
           />
-          <Button type="submit" variant="gradient" size="lg" loading={savingPassword} className={styles.fullBtn}>
-            Обновить пароль
-          </Button>
+          <Button type="submit" variant="gradient" size="lg" loading={savingPassword} className={styles.fullBtn}>{tr("profile:updatePassword")}</Button>
         </form>
       </Modal>
 
@@ -797,11 +764,11 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
           setTwoFaSetupOpen(false);
           clearModalQueryParam();
         }}
-        title="Настройка 2FA"
+        title={tr("profile:2faSetup")}
         subtitle={
           recoveryCodes
-            ? "Сохраните резервные коды в надежном месте"
-            : "Отсканируйте QR-код в приложении-аутентификаторе"
+            ? tr("profile:keepTheBackupCodesInASafePlace")
+            : tr("profile:scanTheQRCodeInTheAuthenticatorApp")
         }
         maxWidth={450}
       >
@@ -809,7 +776,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
           <div className={styles.recoveryWrap}>
             <div className={styles.warningAlert}>
               <AlertTriangle size={17} />
-              <span>Эти коды понадобятся при потере доступа к телефону</span>
+              <span>{tr("profile:youWillNeedTheseCodesIfYouLose")}</span>
             </div>
 
             <div className={styles.recoveryGrid}>
@@ -825,14 +792,12 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
               size="lg"
               icon={<Copy size={16} />}
               onClick={() => {
-                copy(recoveryCodes.join("\n"), "Все коды скопированы в буфер");
+                copy(recoveryCodes.join("\n"), tr("profile:allCodesCopiedToClipboard"));
                 setTwoFaSetupOpen(false);
                 clearModalQueryParam();
               }}
               className={styles.fullBtn}
-            >
-              Скопировать коды и закрыть
-            </Button>
+            >{tr("profile:copyCodesAndClose")}</Button>
           </div>
         ) : (
           twoFaSetupData && (
@@ -854,16 +819,16 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                 <button
                   type="button"
                   className={styles.copySecretBtn}
-                  onClick={() => copy(twoFaSetupData.secret, "Секретный ключ скопирован")}
+                  onClick={() => copy(twoFaSetupData.secret, tr("profile:secretKeyCopied"))}
                 >
                   <Copy size={13} />
-                  <span>Копировать</span>
+                  <span>{tr("common:copy")}</span>
                 </button>
               </div>
 
               <form onSubmit={handleConfirm2FA} className={styles.modalForm}>
                 <div className={styles.otpCenter}>
-                  <span className={styles.otpLabel}>Код подтверждения из приложения</span>
+                  <span className={styles.otpLabel}>{tr("profile:confirmationCodeFromTheApp")}</span>
                   <OTPInput value={twoFaCode} onChange={setTwoFaCode} length={6} autoFocus />
                 </div>
                 <Button
@@ -873,9 +838,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                   loading={enabling2Fa}
                   disabled={twoFaCode.length !== 6}
                   className={styles.fullBtn}
-                >
-                  Подтвердить и включить
-                </Button>
+                >{tr("profile:confirmAndEnable")}</Button>
               </form>
             </div>
           )
@@ -891,11 +854,11 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
           setEmailResetCode("");
           clearModalQueryParam();
         }}
-        title={emailResetMode ? "Сброс 2FA по почте" : "Отключение 2FA"}
+        title={emailResetMode ? tr("profile:2faResetByEmail") : tr("profile:disable2FA")}
         subtitle={
           emailResetMode
-            ? "Одноразовый код будет отправлен на подтверждённую почту"
-            : "Введите одноразовый код 2FA или резервный код"
+            ? tr("profile:aOneTimeCodeWillBeSentTo")
+            : tr("profile:enterAOneTime2FACodeOrBackup")
         }
         maxWidth={410}
       >
@@ -909,48 +872,38 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
                 loading={disabling2Fa}
                 onClick={handleRequest2FAEmailReset}
                 className={styles.fullBtn}
-              >
-                Отправить код на почту
-              </Button>
+              >{tr("profile:sendCodeToEmail")}</Button>
             ) : (
               <>
                 <Input
-                  label="Код из письма"
+                  label={tr("common:codeFromTheEmail")}
                   type="text"
                   value={emailResetCode}
                   onChange={(e) => setEmailResetCode(e.target.value)}
                   leftIcon={<Mail size={16} />}
-                  placeholder="6-значный код"
+                  placeholder={tr("profile:6DigitCode")}
                   required
                   autoFocus
                 />
-                <Button type="submit" variant="danger" size="lg" loading={disabling2Fa} className={styles.fullBtn}>
-                  Сбросить 2FA
-                </Button>
+                <Button type="submit" variant="danger" size="lg" loading={disabling2Fa} className={styles.fullBtn}>{tr("profile:reset2FA")}</Button>
               </>
             )}
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEmailResetMode(false)}>
-              Назад к вводу кода 2FA
-            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEmailResetMode(false)}>{tr("profile:backToThe2FACode")}</Button>
           </form>
         ) : (
           <form onSubmit={handleConfirmDisable2FA} className={styles.modalForm}>
             <Input
-              label="Код 2FA или резервный код"
+              label={tr("common:2faCodeOrBackupCode")}
               type="text"
               value={disablePassword}
               onChange={(e) => setDisablePassword(e.target.value)}
               leftIcon={<KeyRound size={16} />}
-              placeholder="000000 или резервный код"
+              placeholder={tr("common:000000OrABackupCode")}
               required
               autoFocus
             />
-            <Button type="submit" variant="danger" size="lg" loading={disabling2Fa} className={styles.fullBtn}>
-              Отключить защиту
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEmailResetMode(true)}>
-              Нет доступа к приложению? Сбросить по почте
-            </Button>
+            <Button type="submit" variant="danger" size="lg" loading={disabling2Fa} className={styles.fullBtn}>{tr("profile:disableProtection")}</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEmailResetMode(true)}>{tr("profile:noAccessToTheAppResetByEmail")}</Button>
           </form>
         )}
       </Modal>
@@ -958,13 +911,13 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       <Modal
         isOpen={gdprDeleteOpen}
         onClose={() => setGdprDeleteOpen(false)}
-        title="Удаление аккаунта (GDPR)"
-        subtitle="Это действие необратимо. Все сессии будут завершены."
+        title={tr("profile:accountDeletionGDPR")}
+        subtitle={tr("profile:thisCannotBeUndoneAllSessionsWillBe")}
         maxWidth={420}
       >
         <form onSubmit={handleConfirmGdprDelete} className={styles.modalForm}>
           <Input
-            label={twoFaStatus?.enabled ? "Код 2FA или резервный код" : "Текущий пароль (если задан)"}
+            label={twoFaStatus?.enabled ? tr("common:2faCodeOrBackupCode") : tr("profile:currentPasswordIfSet")}
             type={twoFaStatus?.enabled ? "text" : "password"}
             value={gdprDeleteSecret}
             onChange={(e) => setGdprDeleteSecret(e.target.value)}
@@ -972,9 +925,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
             required={Boolean(twoFaStatus?.enabled)}
             autoFocus
           />
-          <Button type="submit" variant="danger" size="lg" loading={gdprDeleting} className={styles.fullBtn}>
-            Подтвердить удаление аккаунта
-          </Button>
+          <Button type="submit" variant="danger" size="lg" loading={gdprDeleting} className={styles.fullBtn}>{tr("profile:confirmAccountDeletion")}</Button>
         </form>
       </Modal>
     </div>

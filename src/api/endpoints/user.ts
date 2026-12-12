@@ -1,3 +1,4 @@
+import { translate } from "@/i18n"
 import { api, refreshAccessToken } from "@/api/client"
 import { buildMediaUrl, resolveAssetUrl } from "@/config/env"
 import type {
@@ -70,7 +71,7 @@ export const uploadAvatar = async (file: File): Promise<void> => {
       )
       if (st.state === "ready") break
       if (st.state === "error" || st.state === "failed") {
-        throw new Error(st.error || "Ошибка обработки аватара")
+        throw new Error(st.error || translate("common:avatarProcessingError"))
       }
       await new Promise((r) => setTimeout(r, 600))
     }
@@ -84,7 +85,7 @@ export const uploadAvatar = async (file: File): Promise<void> => {
   const match = uploaded?.token
     ? mediaList.items?.find((m) => m.token === uploaded.token)
     : mediaList.items?.[0]
-  if (!match) throw new Error("Аватар не найден после загрузки")
+  if (!match) throw new Error(translate("common:avatarNotFoundAfterUpload"))
   await api.put("/user/me/avatar", { media_id: match.id })
 }
 

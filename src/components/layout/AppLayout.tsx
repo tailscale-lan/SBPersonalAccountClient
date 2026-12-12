@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { createContext, useContext, useState } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
@@ -23,6 +24,7 @@ const ClientLayoutContext = createContext<ClientLayoutContextType>({
 export const useClientLayout = () => useContext(ClientLayoutContext)
 
 export const AppLayout: React.FC = () => {
+  const { t: tr } = useTranslation()
   const [topUpOpen, setTopUpOpen] = useState(false)
   const [promoOpen, setPromoOpen] = useState(false)
   const qc = useQueryClient()
@@ -67,19 +69,15 @@ export const AppLayout: React.FC = () => {
             <div className={styles.footerBrand}>
               <span className={styles.footerDot} aria-hidden="true" />
               <div className={styles.copyright}>
-                © {new Date().getFullYear()} {branding.name}. Все права защищены.
-              </div>
+                © {new Date().getFullYear()} {branding.name}{tr("layout:allRightsReserved")}</div>
               <span className={styles.footerSep} aria-hidden="true">·</span>
-              <span className={styles.poweredBy}>
-                Работает на{" "}
+              <span className={styles.poweredBy}>{tr("layout:poweredBy")}{" "}
                 <a
                   href="https://saviorbill.com"
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.poweredLink}
-                >
-                  SaviorBill
-                </a>
+                >{tr("layout:saviorbill")}</a>
                 {(import.meta.env.VITE_APP_VERSION || branding.version) && (
                   <>
                     {" "}
@@ -97,9 +95,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Telegram канал
-                </a>
+                >{tr("layout:telegramChannel")}</a>
               )}
               {branding.telegram_chat && (
                 <a
@@ -107,9 +103,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Чат
-                </a>
+                >{tr("layout:chat")}</a>
               )}
               {branding.discord_link && (
                 <a
@@ -117,9 +111,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Discord
-                </a>
+                >{tr("layout:discord")}</a>
               )}
               {branding.support_link && (
                 <a
@@ -127,9 +119,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Поддержка
-                </a>
+                >{tr("layout:support")}</a>
               )}
             </div>
           </div>

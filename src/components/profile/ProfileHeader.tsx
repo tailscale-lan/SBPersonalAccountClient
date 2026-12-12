@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react";
 import { CapsuleTabs, MaskText } from "@/components/motion";
 import { Button } from "@/components/ui/Button/Button";
@@ -27,23 +28,24 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   onOpenTopUp,
   onOpenPromo,
 }) => {
+  const { t: tr } = useTranslation()
   const tabs = [
-    { id: "profile", label: "Мой профиль", icon: <User size={15} /> },
+    { id: "profile", label: tr("common:myProfile"), icon: <User size={15} /> },
     {
       id: "services",
-      label: "Услуги и ключи",
+      label: tr("profile:servicesAndKeys"),
       icon: <Key size={15} />,
       badge: servicesCount > 0 ? servicesCount : undefined,
     },
     {
       id: "purchases",
-      label: "Покупки",
+      label: tr("profile:purchases"),
       icon: <ShoppingBag size={15} />,
       badge: purchasesCount > 0 ? purchasesCount : undefined,
     },
     {
       id: "referral",
-      label: "Рефералы",
+      label: tr("profile:referrals"),
       icon: <Users size={15} />,
       badge: referralsCount && referralsCount > 0 ? referralsCount : undefined,
     },
@@ -53,10 +55,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     <div className={styles.header}>
       <div className={styles.topRow}>
         <div className={styles.titleBlock}>
-          <span className={styles.eyebrow}>Личный кабинет</span>
+          <span className={styles.eyebrow}>{tr("profile:account")}</span>
           <h1 className={styles.title}>
-            <MaskText direction="up" duration={600}>
-              Добро пожаловать, @{login}!
+            <MaskText direction="up" duration={600}>{tr("profile:welcome2")}{login}!
             </MaskText>
           </h1>
         </div>
@@ -67,17 +68,13 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             size="md"
             icon={<Tag size={15} />}
             onClick={onOpenPromo}
-          >
-            Промокод
-          </Button>
+          >{tr("common:promoCode")}</Button>
           <Button
             variant="gradient"
             size="md"
             icon={<Plus size={16} />}
             onClick={onOpenTopUp}
-          >
-            Пополнить баланс
-          </Button>
+          >{tr("common:topUpBalance")}</Button>
         </div>
       </div>
 

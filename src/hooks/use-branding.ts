@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next"
 import { useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { setTimeZone } from "@/i18n"
 import { api } from "@/api/client"
 import {
   FAVICON_URL_OVERRIDE,
@@ -15,10 +17,12 @@ export interface StoreBranding {
   mascot_url: string | null
   mascot_not_found_url: string | null
   catalog_banner_url: string | null
+  login_notices?: Record<string, string>
   login_notice?: string | null
   theme?: Record<string, unknown>
   settings?: Record<string, unknown>
   currency: string
+  timezone?: string | null
   version?: string
   registration_enabled?: boolean
   support_link?: string
@@ -65,15 +69,18 @@ interface BrandingApiResponse {
   mascot_url?: string | null
   mascot_not_found_url?: string | null
   catalog_banner_url?: string | null
+  login_notices?: Record<string, string>
   login_notice?: string | null
   theme?: Record<string, unknown>
   settings?: Record<string, unknown>
   currency?: string
+  timezone?: string | null
   version?: string
   registration_enabled?: boolean
 }
 
 export function useBranding() {
+  const { t: tr } = useTranslation()
   const { data, isLoading } = useQuery<StoreBranding>({
     queryKey: ["store-branding"],
     queryFn: async () => {
@@ -95,10 +102,12 @@ export function useBranding() {
           mascot_not_found_url:
             resolveAssetUrl(res.mascot_not_found_url) || DEFAULT_BRANDING.mascot_not_found_url,
           catalog_banner_url: resolveAssetUrl(res.catalog_banner_url) || null,
+          login_notices: res.login_notices,
           login_notice: res.login_notice ?? null,
           theme: res.theme || {},
           settings: s,
           currency: res.currency || DEFAULT_BRANDING.currency,
+          timezone: res.timezone ?? null,
           version: res.version,
           registration_enabled:
             res.registration_enabled !== undefined
@@ -130,10 +139,14 @@ export function useBranding() {
   const branding = data || DEFAULT_BRANDING
 
   useEffect(() => {
+    if (branding.timezone) setTimeZone(branding.timezone)
+  }, [branding.timezone])
+
+  useEffect(() => {
     if (SITE_TITLE_OVERRIDE) {
       document.title = SITE_TITLE_OVERRIDE
     } else if (branding.name) {
-      document.title = `${branding.name} — Личный кабинет`
+      document.title = tr("common:account", { arg0: branding.name })
     }
 
     if (branding.favicon_url) {
@@ -179,7 +192,7 @@ export function useBranding() {
         root.style.setProperty("--color-card-hover", hexToRgba(theme.surface, 0.96))
       }
     }
-  }, [branding])
+  }, [tr, branding])
 
   return {
     branding,
