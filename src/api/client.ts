@@ -20,13 +20,16 @@ export class ApiError extends Error {
   status: number
   code?: string
   detail: string
+  /** 拒绝请求的插件（响应头 X-Guard-Plugin），见 src/plugins/widgets.ts。 */
+  guard: string | null
 
-  constructor(status: number, detail: string, code?: string) {
+  constructor(status: number, detail: string, guard: string | null = null, code?: string) {
     super(errorMessage(detail, code))
     this.code = errorCode(detail, code)
     this.name = "ApiError"
     this.status = status
     this.detail = detail
+    this.guard = guard
   }
 }
 
@@ -54,7 +57,7 @@ export async function refreshAccessToken(): Promise<boolean> {
       try {
         const headers: Record<string, string> = {
           Accept: "application/json",
-          "X-SB-Locale": getLocale(),
+    "X-SB-Locale": getLocale(),
         }
         const csrf = getCsrfToken()
         if (csrf) {
@@ -157,7 +160,7 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
     } catch {
       // Body is not JSON
     }
-    throw new ApiError(res.status, detail, code)
+    throw new ApiError(res.status, detail, res.headers.get("X-Guard-Plugin") || null, code)
   }
 
   if (res.status === 204) {

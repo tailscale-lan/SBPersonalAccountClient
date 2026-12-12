@@ -35,6 +35,7 @@ import {
 import styles from "./AuthPage.module.scss";
 import { LocaleSwitch } from "@/components/common/LocaleSwitch";
 import { EmailField } from "@/components/auth/EmailField";
+import { usePluginForm } from "@/plugins/form-widgets";
 
 export interface AuthPageProps {
   initialMode?: "login" | "register" | "reset";
@@ -72,6 +73,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   const [mascotFailed, setMascotFailed] = useState(false);
 
   const { login, register } = useAuth();
+  const loginPluginForm = usePluginForm("login");
+  const registerPluginForm = usePluginForm("register");
+  const pluginForm = mode === "register" ? registerPluginForm : loginPluginForm;
+  const pluginFormShown = (mode === "login" || mode === "register") && !oauth2faToken;
   const { branding, isLoading: brandingLoading } = useBranding();
   const isRegistrationAllowed = branding.registration_enabled !== false;
   // 邮箱注册模式：不展示登录名，用邮箱注册和登录。
@@ -212,19 +217,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       }
 
       if (mode === "login") {
-        await login(loginValue.trim(), passwordValue, totpValue.trim() || undefined);
+        await login(loginValue.trim(), passwordValue, totpValue.trim() || undefined, pluginForm.pluginFields);
         toast.success(tr("auth:signedIn2"));
         navigate(returnUrl, { replace: true });
       } else {
         await register(
           emailMode ? null : loginValue.trim(),
           emailValue.trim(),
-          passwordValue
+          passwordValue,
+          pluginForm.pluginFields
         );
         toast.success(tr("auth:signedUp"));
         navigate("/profile", { replace: true });
       }
     } catch (err) {
+      // 插件字段（如人机验证答案）只能用一次，失败后重新生成。
+      if (pluginFormShown) pluginForm.afterSubmit(err);
       // 4.1: Handle 400 TOTP_REQUIRED & 401 "totp required" / "invalid totp"
       if (
         err instanceof ApiError &&
@@ -529,6 +537,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               </>
             )}
 
+            {pluginFormShown && pluginForm.node}
+
             {mode === "login" && !requiresTotp && (
               <div className={styles.formExtra}>
                 <label className={styles.checkboxLabel}>
@@ -576,6 +586,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               variant="gradient"
               size="lg"
               loading={submitting}
+              disabled={pluginFormShown && !pluginForm.ready}
               className={styles.submitBtn}
               icon={mode === "reset" ? <RotateCcw size={17} /> : <ArrowRight size={18} />}
               iconPosition="right"
