@@ -6,6 +6,7 @@ import {
   addNotification,
   notificationFromAccountEvent,
 } from "@/lib/notifications"
+import { emitAccountEvent } from "@/lib/account-events"
 
 const EVENT_NAMES = [
   "order.created",
@@ -13,6 +14,8 @@ const EVENT_NAMES = [
   "payment.updated",
   "operation.updated",
 ] as const
+// 插件自己的事件（data.plugin 是插件 slug）只转给订阅方，不刷新订单和账单列表。
+const PLUGIN_EVENT = "plugin.event"
 const RECONNECT_MIN_MS = 3000
 const RECONNECT_MAX_MS = 30000
 
@@ -101,9 +104,14 @@ export function useAccountEvents(): { connected: boolean } {
         scheduleReconnect()
       }
       listeners = []
+      const relay = (event: Event) => emitAccountEvent(PLUGIN_EVENT, (event as MessageEvent<string>).data)
+      es.addEventListener(PLUGIN_EVENT, relay)
+      listeners.push([PLUGIN_EVENT, relay])
       for (const eventName of EVENT_NAMES) {
         const handler = (event: Event) => {
-          const data = parseEventData((event as MessageEvent).data) ?? {}
+          const raw = (event as MessageEvent<string>).data
+          emitAccountEvent(eventName, raw)
+          const data = parseEventData(raw) ?? {}
           if (eventName === "payment.updated") {
             const paymentId = Number(data.payment_id)
             if (Number.isFinite(paymentId)) {

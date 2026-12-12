@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/Input/Input";
 import { MediaLightbox } from "@/components/media/MediaLightbox";
 import { ProductGallery } from "@/components/catalog/ProductGallery";
 import { OrderCheckoutModal } from "@/components/modals/OrderCheckoutModal";
+import { usePluginForm } from "@/plugins/form-widgets";
 import {
   SbuiOrderForm,
   getInitialOrderFormValues,
@@ -139,6 +140,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [checkingPromo, setCheckingPromo] = useState(false);
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const checkoutPluginForm = usePluginForm("checkout", { guest: false });
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [checkoutSubmitLabel, setCheckoutSubmitLabel] = useState("");
@@ -411,6 +413,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       components: priceType === "configurable" ? effectiveComponents : undefined,
       form: Object.keys(formValues).length > 0 ? formValues : undefined,
       promocode: discountAmount > 0 ? promocode.trim().toUpperCase() : undefined,
+      plugin_fields: checkoutPluginForm.pluginFields,
     };
 
     const payloadKey = JSON.stringify(orderPayload);
@@ -483,6 +486,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         }
       }
     } catch (err) {
+      checkoutPluginForm.afterSubmit(err);
       if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
         if (selectedMethod === "balance") {
           purchaseIdempotencyRef.current = null;
@@ -960,6 +964,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         onConfirm={executePurchase}
         allowBonus={service.allow_promotions !== false}
         fullBonusOnly={service.full_bonus_only === true}
+        pluginSlot={checkoutOpen ? checkoutPluginForm.node : null}
+        pluginReady={checkoutPluginForm.ready}
       />
 
       <MediaLightbox
