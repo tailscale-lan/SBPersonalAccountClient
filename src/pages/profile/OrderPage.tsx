@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
-import { translate } from "@/i18n"
+import { getLocale, translate } from "@/i18n"
+import { localizeCatalogItem } from "@/i18n/catalog";
 import React, { useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -198,10 +199,13 @@ export const OrderPage: React.FC = () => {
 
   const serviceTitle = useMemo(() => {
     if (!service && !catalogQuery.data) return "";
+    const name = service?.service_name || service?.name;
+    const catalogSvc = catalogQuery.data;
+    if (catalogSvc && (!name || name === catalogSvc.name)) {
+      return localizeCatalogItem(catalogSvc, getLocale()).name;
+    }
     return (
-      service?.service_name ||
-      service?.name ||
-      catalogQuery.data?.name ||
+      name ||
       (service ? tr("profile:serviceNumber", { arg0: service.service_id }) : "")
     );
   }, [service, catalogQuery.data, tr]);

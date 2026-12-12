@@ -55,7 +55,7 @@ docker pull ghcr.io/unvislate/sbpersonalaccountclient:latest
 
 Параметры сборки Vite и Docker (`--build-arg`) задают список языков `VITE_SUPPORTED_LOCALES=zh-CN,en,ru`, язык по умолчанию `VITE_DEFAULT_LOCALE` (первый в списке), определение языка браузера `VITE_AUTO_DETECT_LOCALE=true` и часовой пояс `VITE_DEFAULT_TIMEZONE=Asia/Shanghai`. Часовой пояс сайта из API имеет приоритет.
 
-Выбор сохраняется локально в `sb.locale` и cookie `sb_locale`. Запросы передают язык в `X-SB-Locale`. Используйте версию SDK из сабмодуля. Дополнительная миграция базы данных не требуется.
+Выбор сохраняется в `sb.locale` и cookie `sb_locale`. После входа используется язык аккаунта, а изменения сохраняются через `PATCH /api/v1/user/me`. Запросы передают язык в `X-SB-Locale`. Для сохранения предпочтений и переводов каталога нужна миграция SaviorBill `0012_localization` и версия SDK из сабмодуля.
 
 ## Локальная разработка
 

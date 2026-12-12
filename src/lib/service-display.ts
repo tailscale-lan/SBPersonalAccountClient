@@ -1,4 +1,6 @@
+import { localizeNode } from "@unvislate/sbui-sdk/components/locale";
 import type { UserService } from "@/api/types";
+import { getLocale } from "@/i18n";
 
 export function extractSecretValue(
   svc: UserService,
@@ -35,7 +37,8 @@ export function extractOrderChips(svc: UserService): string[] {
   if (!cfg || typeof cfg !== "object") return [];
   const chips: string[] = [];
 
-  const tier = cfg.tier as Record<string, unknown> | undefined;
+  const raw = cfg.tier as Record<string, unknown> | undefined;
+  const tier = raw && localizeNode(raw, getLocale());
   if (tier && (tier.title || tier.code)) {
     chips.push(String(tier.title || tier.code));
   }

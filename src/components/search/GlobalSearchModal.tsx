@@ -1,3 +1,5 @@
+import { localizeCatalogItem } from "@/i18n/catalog";
+import { getLocale } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -71,6 +73,7 @@ function productThumbUrl(service: CatalogService): string | null {
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose }) => {
   const { t: tr } = useTranslation()
+  const locale = getLocale();
   const navigate = useNavigate();
   const { branding } = useBranding();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -100,6 +103,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
 
   const { data: categories = [] } = useQuery({
     queryKey: ["catalog-categories"],
+    select: (items) => items.map((item) => localizeCatalogItem(item, locale)),
     queryFn: async () => {
       try {
         return await getCategories();
@@ -111,8 +115,12 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ onClose })
   });
 
   const productsQuery = useQuery({
-    queryKey: ["global-search-services", searchTerm],
+    queryKey: ["global-search-services", searchTerm, locale],
     queryFn: () => getServices({ q: searchTerm, limit: 8 }),
+    select: (page) => ({
+      ...page,
+      items: page.items.map((item) => localizeCatalogItem(item, locale)),
+    }),
     enabled: isSearchActive,
     staleTime: 15_000,
   });

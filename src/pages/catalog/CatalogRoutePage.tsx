@@ -1,3 +1,6 @@
+import { localizeCatalogItem } from "@/i18n/catalog";
+import { getLocale } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -21,11 +24,15 @@ const CatalogRouteSkeleton: React.FC = () => (
 );
 
 export const CatalogRoutePage: React.FC = () => {
+  // 订阅语言切换，切换后商品和分类按新语言重新取译文。
+  useTranslation();
+  const locale = getLocale();
   const params = useParams();
   const segments = useMemo(() => parseCatalogSplat(params["*"]), [params]);
 
   const { data: categories = [], isLoading: isLoadingCategories } = useQuery({
     queryKey: ["catalog-categories"],
+    select: (items) => items.map((item) => localizeCatalogItem(item, locale)),
     queryFn: async () => {
       try {
         return await getCategories();
@@ -60,6 +67,7 @@ export const CatalogRoutePage: React.FC = () => {
   } = useQuery({
     queryKey: ["catalog-service-by-slug", serviceSlug],
     queryFn: () => getServiceBySlug(serviceSlug as string),
+    select: (item) => localizeCatalogItem(item, locale),
     enabled: Boolean(serviceSlug),
     retry: false,
   });
