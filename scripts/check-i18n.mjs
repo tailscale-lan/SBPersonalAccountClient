@@ -29,9 +29,8 @@ for (const file of readdirSync("src", { recursive: true }).filter((f) => /\.tsx?
   const source = ts.createSourceFile(file, read("src/" + file), ts.ScriptTarget.Latest, true);
   function check(node) {
     if (ts.isJsxText(node) || ts.isStringLiteral(node) || ts.isTemplateLiteralToken(node)) {
-      // Legacy preset identifiers, the currency symbol and language names are data.
+      // The currency symbol and language names are data.
       if (
-        file !== "lib/data-text.ts" &&
         file !== "i18n/index.ts" &&
         !(file === "lib/currency.ts" && node.text === "с") &&
         /[а-яА-ЯёЁ]/.test(node.text)
