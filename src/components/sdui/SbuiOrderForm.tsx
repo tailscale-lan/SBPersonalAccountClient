@@ -96,6 +96,8 @@ export interface OrderManifest {
   view_form?: ExtendedSchemaNode;
   service_view?: ExtendedSchemaNode;
   view_trigger_label?: string;
+  /** 清单顶层字段的译文，目前只有 view_trigger_label。 */
+  i18n?: { view_trigger_label?: Record<string, string> };
   hide_key?: boolean;
   client_order_form?: OrderFieldDef[];
 }

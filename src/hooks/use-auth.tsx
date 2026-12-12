@@ -1,3 +1,4 @@
+import { useAccountLocale } from "@/i18n"
 import {
   createContext,
   useCallback,
@@ -45,6 +46,10 @@ function normalizeUserProfile(profile: UserProfile): UserProfile {
   }
 }
 
+async function saveLocale(locale: string) {
+  await api.patch("/user/me", { locale })
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
   const wasAuthenticatedRef = useRef(false)
@@ -86,6 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
     staleTime: 10_000,
   })
+
+  useAccountLocale(user?.id, user?.locale, saveLocale)
 
   useEffect(() => {
     wasAuthenticatedRef.current = Boolean(user)
