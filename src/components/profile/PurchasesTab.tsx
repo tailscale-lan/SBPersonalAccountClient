@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -46,16 +48,16 @@ const STATUS_META: Record<
   string,
   { label: string; variant: "success" | "warning" | "danger" | "muted" }
 > = {
-  paid: { label: "Оплачен", variant: "success" },
-  succeeded: { label: "Оплачен", variant: "success" },
-  pending: { label: "Ожидает оплаты", variant: "warning" },
-  wait: { label: "В обработке", variant: "warning" },
-  review: { label: "На проверке", variant: "warning" },
-  refunding: { label: "Идёт возврат", variant: "muted" },
-  refunded: { label: "Возврат", variant: "muted" },
-  failed: { label: "Ошибка", variant: "danger" },
-  cancelled: { label: "Отменён", variant: "muted" },
-  expired: { label: "Истёк", variant: "muted" },
+  paid: { get label() { return translate("profile:paid") }, variant: "success" },
+  succeeded: { get label() { return translate("profile:paid") }, variant: "success" },
+  pending: { get label() { return translate("profile:awaitingPayment") }, variant: "warning" },
+  wait: { get label() { return translate("profile:processing") }, variant: "warning" },
+  review: { get label() { return translate("profile:underReview") }, variant: "warning" },
+  refunding: { get label() { return translate("common:refundInProgress") }, variant: "muted" },
+  refunded: { get label() { return translate("profile:refund") }, variant: "muted" },
+  failed: { get label() { return translate("profile:error") }, variant: "danger" },
+  cancelled: { get label() { return translate("profile:cancelled") }, variant: "muted" },
+  expired: { get label() { return translate("profile:expired") }, variant: "muted" },
 };
 
 // 这几种状态需要向用户解释接下来会怎样。
@@ -75,6 +77,7 @@ function isConvertedPayment(p: PaymentInvoice): boolean {
 }
 
 export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) => {
+  const { t: tr } = useTranslation()
   const isMobile = useIsMobile();
   const { showPayment } = useClientLayout();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -91,11 +94,11 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
     try {
       setCancelling(true);
       await cancelInvoice(cancelTarget.id);
-      toast.success("Счёт отменён");
+      toast.success(tr("common:invoiceCancelled"));
       setCancelTarget(null);
       await qc.invalidateQueries({ queryKey: ["user-purchases"] });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.detail : "Не удалось отменить счёт");
+      toast.error(err instanceof ApiError ? err.detail : tr("profile:couldNotCancelTheInvoice"));
     } finally {
       setCancelling(false);
     }
@@ -236,18 +239,16 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                 type="button"
                 className={styles.cancelLink}
                 onClick={() => setCancelTarget(p)}
-              >
-                Отменить
-              </button>
+              >{tr("profile:cancel")}</button>
             )}
             {p.status === "pending" && payable && (
               <button
                 type="button"
                 className={styles.payLink}
-                title="Перейти к оплате"
+                title={tr("profile:goToPayment")}
                 onClick={() => showPayment(p, targetLabel)}
               >
-                <span>Оплатить</span>
+                <span>{tr("profile:pay")}</span>
                 <ExternalLink size={12} />
               </button>
             )}
@@ -257,7 +258,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
                 className={styles.payLink}
                 onClick={() => showPayment(p, targetLabel)}
               >
-                <span>Подробнее</span>
+                <span>{tr("profile:details")}</span>
                 <Info size={12} />
               </button>
             )}
@@ -271,10 +272,8 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
     <section className={styles.sectionCard}>
       <div className={styles.sectionHeadRow}>
         <div className={styles.sectionHead}>
-          <h2 className={styles.sectionTitle}>ИСТОРИЯ ПОКУПОК</h2>
-          <p className={styles.sectionSubtitle}>
-            Все ваши пополнения баланса и прямые оплаты заказов
-          </p>
+          <h2 className={styles.sectionTitle}>{tr("profile:purchaseHISTORY")}</h2>
+          <p className={styles.sectionSubtitle}>{tr("profile:allYourBalanceTopUpsAndDirectOrder")}</p>
         </div>
         <button
           type="button"
@@ -285,7 +284,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
             if (page !== 1) handlePageChange(1);
           }}
         >
-          {showCancelled ? "Скрыть отменённые" : "Показать отменённые"}
+          {showCancelled ? tr("profile:hideCancelled") : tr("profile:showCancelled")}
         </button>
       </div>
 
@@ -300,10 +299,8 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
           <div className={styles.emptyIconWrap}>
             <ShoppingBag size={26} />
           </div>
-          <h3 className={styles.emptyTitle}>История покупок пуста</h3>
-          <p className={styles.emptySubtitle}>
-            Здесь будут отображаться все ваши платежи, счета и пополнения баланса
-          </p>
+          <h3 className={styles.emptyTitle}>{tr("profile:purchaseHistoryIsEmpty")}</h3>
+          <p className={styles.emptySubtitle}>{tr("profile:allYourPaymentsBillsAndBalanceTopUps")}</p>
         </div>
       ) : isMobile ? (
         <>
@@ -349,7 +346,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
               {infiniteQuery.isFetchingNextPage && (
                 <div className={styles.loadingBatchPill}>
                   <Loader2 size={15} className={styles.spinIcon} />
-                  <span>Загрузка следующих платежей...</span>
+                  <span>{tr("profile:loadingMorePayments")}</span>
                 </div>
               )}
             </div>
@@ -360,21 +357,14 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
       <Modal
         isOpen={cancelTarget !== null}
         onClose={() => setCancelTarget(null)}
-        title="ОТМЕНА СЧЁТА"
-        subtitle={cancelTarget ? `${paymentTitle(cancelTarget)} · Счёт #${cancelTarget.id}` : undefined}
+        title={tr("profile:cancelINVOICE")}
+        subtitle={cancelTarget ? tr("common:invoice", { arg0: paymentTitle(cancelTarget), arg1: cancelTarget.id }) : undefined}
         maxWidth={400}
       >
-        <p className={styles.cancelText}>
-          Оплата по этому счёту больше не будет приниматься. Если вы уже оплатили, не отменяйте счёт —
-          дождитесь зачисления.
-        </p>
+        <p className={styles.cancelText}>{tr("profile:thisInvoiceWillNoLongerAcceptPaymentsIf")}</p>
         <div className={styles.cancelActions}>
-          <Button variant="ghost" onClick={() => setCancelTarget(null)}>
-            Нет
-          </Button>
-          <Button variant="danger" loading={cancelling} onClick={confirmCancel}>
-            Отменить счёт
-          </Button>
+          <Button variant="ghost" onClick={() => setCancelTarget(null)}>{tr("profile:no")}</Button>
+          <Button variant="danger" loading={cancelling} onClick={confirmCancel}>{tr("profile:cancelInvoice")}</Button>
         </div>
       </Modal>
     </section>

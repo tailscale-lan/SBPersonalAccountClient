@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react"
 import { Mail } from "lucide-react"
 import { Input } from "@/components/ui/Input/Input"
@@ -14,6 +15,7 @@ export interface EmailFieldProps {
 
 // 邮箱输入：左边填 @ 前面的部分，右边从白名单里选后缀，下方提示完整地址供用户核对。
 export const EmailField: React.FC<EmailFieldProps> = ({ label, value, onChange, domains, autoFocus }) => {
+  const { t: tr } = useTranslation()
   if (domains.length === 0) {
     return (
       <Input
@@ -21,7 +23,7 @@ export const EmailField: React.FC<EmailFieldProps> = ({ label, value, onChange, 
         type="email"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="name@example.com"
+        placeholder={tr("auth:nameExampleCom")}
         leftIcon={<Mail size={17} />}
         autoComplete="email"
         autoFocus={autoFocus}
@@ -43,19 +45,19 @@ export const EmailField: React.FC<EmailFieldProps> = ({ label, value, onChange, 
       value={local}
       // 用户粘贴完整地址时只保留 @ 前面的部分，后缀以下拉框为准。
       onChange={(e) => onChange(`${e.target.value.split("@")[0].trim()}@${domain}`)}
-      placeholder="name"
+      placeholder={tr("auth:name")}
       leftIcon={<Mail size={17} />}
       autoComplete="username"
       autoFocus={autoFocus}
       required
       className={styles.local}
-      hint={local ? `Проверьте адрес: ${local}@${domain}` : undefined}
+      hint={local ? tr("auth:checkTheAddress", { arg0: local, arg1: domain }) : undefined}
       rightSlot={
         <select
           className={styles.domain}
           value={domain}
           onChange={(e) => onChange(`${local}@${e.target.value}`)}
-          aria-label="Домен почты"
+          aria-label={tr("auth:emailDomain")}
         >
           {domains.map((d) => (
             <option key={d} value={d}>

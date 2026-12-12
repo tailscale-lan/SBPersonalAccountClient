@@ -1,3 +1,4 @@
+import { translate } from "@/i18n"
 import type { PaymentProvider } from "@/api/types"
 import { formatCurrency } from "@/lib/format"
 
@@ -69,10 +70,10 @@ export function providerLimitText(provider: PaymentProvider, baseCurrency: strin
   const min = provider.min_amount != null ? Number(provider.min_amount) : NaN
   const max = provider.max_amount != null ? Number(provider.max_amount) : NaN
   if (Number.isFinite(min) && Number.isFinite(max)) {
-    return `Сумма для этого способа оплаты: от ${formatCurrency(min, baseCurrency)} до ${formatCurrency(max, baseCurrency)}`
+    return translate("common:amountForThisPaymentMethodTo", { arg0: formatCurrency(min, baseCurrency), arg1: formatCurrency(max, baseCurrency) })
   }
-  if (Number.isFinite(min)) return `Минимальная сумма для этого способа оплаты: ${formatCurrency(min, baseCurrency)}`
-  if (Number.isFinite(max)) return `Максимальная сумма для этого способа оплаты: ${formatCurrency(max, baseCurrency)}`
+  if (Number.isFinite(min)) return translate("common:minimumAmountForThisPaymentMethod", { arg0: formatCurrency(min, baseCurrency) })
+  if (Number.isFinite(max)) return translate("common:maximumAmountForThisPaymentMethod", { arg0: formatCurrency(max, baseCurrency) })
   return ""
 }
 

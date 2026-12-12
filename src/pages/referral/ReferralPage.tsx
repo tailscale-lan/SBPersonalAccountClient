@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { MaskText, Reveal, Skeleton } from "@/components/motion";
@@ -6,6 +7,7 @@ import { Gift, Users, Sparkles } from "lucide-react";
 import styles from "./ReferralPage.module.scss";
 
 export const ReferralPage: React.FC = () => {
+  const { t: tr } = useTranslation()
   const { user } = useAuth();
 
   if (!user) {
@@ -28,16 +30,12 @@ export const ReferralPage: React.FC = () => {
           <header className={styles.header}>
             <span className={styles.eyebrow}>
               <Sparkles size={13} />
-              <span>Партнёрская программа</span>
+              <span>{tr("referral:partnerProgram")}</span>
             </span>
             <h1 className={styles.title}>
-              <MaskText direction="up" duration={600}>
-                РЕФЕРАЛЬНАЯ ПРОГРАММА
-              </MaskText>
+              <MaskText direction="up" duration={600}>{tr("referral:referralPROGRAM")}</MaskText>
             </h1>
-            <p className={styles.subtitle}>
-              Приглашайте друзей по персональной ссылке и получайте бонусы на баланс с каждой их покупки
-            </p>
+            <p className={styles.subtitle}>{tr("referral:inviteFriendsWithYourPersonalLinkAndGet")}</p>
           </header>
         </Reveal>
 
@@ -48,7 +46,7 @@ export const ReferralPage: React.FC = () => {
                 <Users size={18} />
               </div>
               <div className={styles.metricBody}>
-                <span className={styles.metricLabel}>Приглашено друзей</span>
+                <span className={styles.metricLabel}>{tr("common:friendsInvited")}</span>
                 <span className={styles.metricVal}>{user.referral_count ?? 0}</span>
               </div>
             </div>
@@ -58,7 +56,7 @@ export const ReferralPage: React.FC = () => {
                 <Gift size={18} />
               </div>
               <div className={styles.metricBody}>
-                <span className={styles.metricLabel}>Бонусный баланс</span>
+                <span className={styles.metricLabel}>{tr("common:bonusBalance")}</span>
                 <span className={styles.metricVal}>+{bonusBalance.toFixed(0)}</span>
               </div>
             </div>

@@ -1,0 +1,10 @@
+{
+  "backToProfile": "Вернуться в профиль",
+  "itLooksLikeYouFollowedAnOutdatedLink": "Похоже, вы перешли по устаревшей ссылке или такой страницы не существует.",
+  "pageNotFound": "Страница не найдена",
+  "AUTH_INVALID_CREDENTIALS": "Неверный логин или пароль",
+  "AUTH_REQUIRED": "Необходимо войти",
+  "AUTH_TOTP_REQUIRED": "Введите код подтверждения",
+  "AUTH_TOTP_INVALID": "Неверный код подтверждения",
+  "AUTH_TOTP_SETUP_REQUIRED": "Настройте двухфакторную аутентификацию"
+}

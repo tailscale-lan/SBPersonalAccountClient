@@ -28,5 +28,5 @@
       "@unvislate/sbui-sdk/*": ["vendor/sbuiSDK/src/*"]
     }
   },
-  "include": ["src", "vendor/sbuiSDK/i18n/virtual.d.ts"]
+  "include": ["src"]
 }

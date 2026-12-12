@@ -1,3 +1,6 @@
+import { getLocale, translate } from "@/i18n"
+import { localizeNode, useSbuiLocale, type NodeTranslations } from "@unvislate/sbui-sdk/components/locale"
+import { useTranslation } from "react-i18next"
 import React, { useState } from "react";
 import { Select } from "@unvislate/sbui-sdk/components/form/Select";
 import { DateTimePicker } from "@unvislate/sbui-sdk/components/datepicker/DateTimePicker";
@@ -14,6 +17,7 @@ import { Copy, Check, Eye, EyeOff } from "lucide-react";
 import styles from "./SbuiOrderForm.module.scss";
 
 export interface OrderFieldOption {
+  i18n?: NodeTranslations;
   value: string | number;
   label: string;
   price_delta?: number | string;
@@ -28,6 +32,7 @@ export interface OrderFieldCondition {
 }
 
 export interface OrderFieldDef {
+  i18n?: NodeTranslations;
   id: string;
   type?: string;
   label?: string;
@@ -112,6 +117,7 @@ const CopyFieldWidget: React.FC<{
   className?: string;
   style?: React.CSSProperties;
 }> = ({ id, label, value, secret = false, className, style }) => {
+  const { t: tr } = useTranslation()
   const { copy, copiedKey } = useCopy();
   const [revealed, setRevealed] = useState(!secret);
   const copyId = `sdui-copy-${id || label || value.slice(0, 16)}`;
@@ -129,8 +135,8 @@ const CopyFieldWidget: React.FC<{
               type="button"
               className={styles.copyFieldIconBtn}
               onClick={() => setRevealed((prev) => !prev)}
-              title={revealed ? "Скрыть" : "Показать"}
-              aria-label={revealed ? "Скрыть" : "Показать"}
+              title={revealed ? tr("sdui:hide") : tr("sdui:show")}
+              aria-label={revealed ? tr("sdui:hide") : tr("sdui:show")}
             >
               {revealed ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
@@ -141,7 +147,7 @@ const CopyFieldWidget: React.FC<{
             onClick={() => copy(value, copyId)}
           >
             {copiedKey === copyId ? <Check size={14} /> : <Copy size={14} />}
-            <span>{copiedKey === copyId ? "Скопировано" : "Копировать"}</span>
+            <span>{copiedKey === copyId ? tr("common:copied") : tr("common:copy")}</span>
           </button>
         </div>
       </div>
@@ -180,6 +186,7 @@ export function extractOrderFormDefs(
     return (legacy as Array<Record<string, unknown>>)
       .map((f) => ({
         id: String(f.key || f.id || ""),
+        i18n: f.i18n as NodeTranslations | undefined,
         type: typeof f.type === "string" ? f.type : "text",
         label: typeof f.label === "string" ? f.label : undefined,
         placeholder: typeof f.placeholder === "string" ? f.placeholder : undefined,
@@ -220,7 +227,8 @@ export function validateOrderFormValues(
   pricingConfig: Record<string, unknown> | null | undefined,
   values: Record<string, unknown>
 ): Record<string, string> {
-  const fields = extractOrderFormDefs(pricingConfig);
+  const locale = getLocale()
+  const fields = extractOrderFormDefs(pricingConfig).map(field => localizeNode(field, locale));
   const errors: Record<string, string> = {};
 
   for (const f of fields) {
@@ -230,11 +238,11 @@ export function validateOrderFormValues(
 
     if (f.type === "toggle" || f.type === "checkbox") {
       if (f.required && raw !== true) {
-        errors[f.id] = f.regex_error || `Необходимо включить «${f.label || f.id}»`;
+        errors[f.id] = f.regex_error || translate("sdui:mustBeEnabled", { arg0: f.label || f.id });
         continue;
       }
     } else if (f.required && !strVal) {
-      errors[f.id] = `Заполните поле «${f.label || f.id}»`;
+      errors[f.id] = translate("sdui:fillInTheField", { arg0: f.label || f.id });
       continue;
     }
 
@@ -242,15 +250,15 @@ export function validateOrderFormValues(
       if (f.type === "number" || f.type === "range") {
         const numVal = Number(raw);
         if (Number.isNaN(numVal)) {
-          errors[f.id] = "Введите число";
+          errors[f.id] = translate("sdui:enterANumber");
           continue;
         }
         if (f.min !== undefined && numVal < Number(f.min)) {
-          errors[f.id] = `Минимальное значение: ${f.min}`;
+          errors[f.id] = translate("sdui:minimumValue", { arg0: f.min });
           continue;
         }
         if (f.max !== undefined && numVal > Number(f.max)) {
-          errors[f.id] = `Максимальное значение: ${f.max}`;
+          errors[f.id] = translate("sdui:maximumValue", { arg0: f.max });
           continue;
         }
         if (f.step !== undefined) {
@@ -259,23 +267,23 @@ export function validateOrderFormValues(
           const diff = Math.abs(numVal - minBase);
           const rem = diff % stepNum;
           if (rem > 1e-6 && Math.abs(rem - stepNum) > 1e-6) {
-            errors[f.id] = `Значение должно быть кратно ${f.step}`;
+            errors[f.id] = translate("sdui:theValueMustBeAMultipleOf", { arg0: f.step });
             continue;
           }
         }
       }
       if (f.min_length !== undefined && strVal.length < f.min_length) {
-        errors[f.id] = `Минимум ${f.min_length} символов`;
+        errors[f.id] = translate("sdui:atLeastCharacters", { arg0: f.min_length });
         continue;
       }
       if (f.max_length !== undefined && strVal.length > f.max_length) {
-        errors[f.id] = `Максимум ${f.max_length} символов`;
+        errors[f.id] = translate("sdui:atMostCharacters", { arg0: f.max_length });
         continue;
       }
       if (f.regex) {
         try {
           if (!new RegExp(f.regex).test(strVal)) {
-            errors[f.id] = f.regex_error || "Неверный формат значения";
+            errors[f.id] = f.regex_error || translate("sdui:invalidValueFormat");
           }
         } catch {
           // ignore invalid regex from server
@@ -297,8 +305,10 @@ export const ClientSchemaNode: React.FC<{
   onFormChange?: (field: string, value: unknown) => void;
   onAction?: SchemaActionHandler;
   errors?: Record<string, string>;
-}> = ({ node, formData = {}, onFormChange = () => {}, onAction, errors = {} }) => {
-  if (!node || typeof node !== "object") return null;
+}> = ({ node: originalNode, formData = {}, onFormChange = () => {}, onAction, errors = {} }) => {
+  const { locale } = useSbuiLocale()
+  if (!originalNode || typeof originalNode !== "object") return null;
+  const node = localizeNode(originalNode, locale)
 
   if (node.depends_on) {
     const parentVal = formData[node.depends_on.field];
@@ -719,7 +729,8 @@ export const SbuiOrderForm: React.FC<SbuiOrderFormProps> = ({
   errors = {},
 }) => {
   const manifest = pricingConfig?.manifest as OrderManifest | undefined;
-  const fields = extractOrderFormDefs(pricingConfig);
+  const { locale } = useSbuiLocale()
+  const fields = extractOrderFormDefs(pricingConfig).map(field => localizeNode(field, locale));
 
   const hasLayout = Boolean(manifest?.layout && typeof manifest.layout === "object");
   if (!hasLayout && fields.length === 0) return null;

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react";
 import type { CatalogCategory } from "@/api/types";
 import { ChevronRight, LayoutGrid } from "lucide-react";
@@ -23,13 +24,14 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
   onSelectRoot,
   onSelectSub,
 }) => {
+  const { t: tr } = useTranslation()
   return (
-    <nav className={styles.sidebarNav} aria-label="Категории каталога">
+    <nav className={styles.sidebarNav} aria-label={tr("catalog:catalogCategories")}>
       <div className={styles.sidebarHeader}>
-        <span className={styles.sidebarTitle}>Категории</span>
+        <span className={styles.sidebarTitle}>{tr("catalog:categories")}</span>
       </div>
 
-      <div className={styles.scrollRow} role="tablist" aria-label="Категории каталога">
+      <div className={styles.scrollRow} role="tablist" aria-label={tr("catalog:catalogCategories")}>
         <button
           type="button"
           role="tab"
@@ -39,7 +41,7 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
         >
           <span className={styles.catLabel}>
             <LayoutGrid size={14} className={styles.catIcon} />
-            <span>Все товары</span>
+            <span>{tr("catalog:allProducts")}</span>
           </span>
           <span className={styles.pillCount}>{totalServicesCount}</span>
         </button>
@@ -67,9 +69,7 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
                     type="button"
                     className={clsx(styles.subItem, selectedSubCatId === "all" && styles.subActive)}
                     onClick={() => onSelectSub("all")}
-                  >
-                    Все в разделе
-                  </button>
+                  >{tr("catalog:allInSection")}</button>
                   {subCategories.map((sc) => (
                     <button
                       key={sc.id}
@@ -93,9 +93,7 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
             type="button"
             className={clsx(styles.subPill, selectedSubCatId === "all" && styles.subActive)}
             onClick={() => onSelectSub("all")}
-          >
-            Все в разделе
-          </button>
+          >{tr("catalog:allInSection")}</button>
           {subCategories.map((sc) => (
             <button
               key={sc.id}

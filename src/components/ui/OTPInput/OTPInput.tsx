@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useRef, useEffect } from "react";
 import clsx from "clsx";
 import styles from "./OTPInput.module.scss";
@@ -19,6 +20,7 @@ export const OTPInput: React.FC<OTPInputProps> = ({
   disabled = false,
   className,
 }) => {
+  const { t: tr } = useTranslation()
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
   // Split value into array of length
@@ -94,7 +96,7 @@ export const OTPInput: React.FC<OTPInputProps> = ({
             onChange={(e) => handleChange(e, i)}
             onKeyDown={(e) => handleKeyDown(e, i)}
             className={clsx(styles.slot, digit && styles.filled)}
-            aria-label={`Цифра ${i + 1}`}
+            aria-label={tr("ui:digit", { arg0: i + 1 })}
           />
         </React.Fragment>
       ))}

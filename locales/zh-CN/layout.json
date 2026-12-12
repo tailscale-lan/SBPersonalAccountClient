@@ -1,0 +1,21 @@
+{
+  "allRightsReserved": "。保留所有权利。",
+  "balance": "余额：%{arg0}",
+  "balanceBonuses": "余额：%{arg0} · 抵扣金：%{arg1}",
+  "chat": "群组",
+  "closeMenu": "关闭菜单",
+  "discord": "Discord",
+  "interfaceLanguage": "界面语言",
+  "mainNavigation": "主导航",
+  "openMenu": "打开菜单",
+  "poweredBySaviorBill": "技术支持",
+  "profile": "个人中心",
+  "profileMenu": "个人菜单",
+  "signIn": "登录",
+  "signIn2": "登录账户",
+  "signOut": "退出登录",
+  "soYouCanRecoverYourPasswordIfNeeded": "，以便需要时找回密码。",
+  "support": "客服",
+  "telegramChannel": "Telegram 频道",
+  "verifyYourEmail": "请验证邮箱"
+}

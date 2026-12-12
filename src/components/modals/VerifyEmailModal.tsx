@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useState } from "react"
 import { ApiError } from "@/api/client"
 import { confirmEmailVerify, requestEmailVerify } from "@/api/endpoints/user"
@@ -33,6 +34,7 @@ export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({
   codeSent,
   onVerified,
 }) => {
+  const { t: tr } = useTranslation()
   const [sent, setSent] = useState(codeSent)
   const [code, setCode] = useState("")
   const [cooldown, setCooldown] = useState(codeSent ? RESEND_COOLDOWN_SEC : 0)
@@ -51,9 +53,9 @@ export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({
       await requestEmailVerify()
       setSent(true)
       setCooldown(RESEND_COOLDOWN_SEC)
-      toast.success("Код отправлен на почту")
+      toast.success(tr("modals:codeSentToYourEmail"))
     } catch (err) {
-      toast.error(errText(err, "Не удалось отправить код"))
+      toast.error(errText(err, tr("common:failedToSendTheCode")))
     } finally {
       setSending(false)
     }
@@ -65,11 +67,11 @@ export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({
     try {
       setConfirming(true)
       await confirmEmailVerify(code.trim())
-      toast.success("Email подтверждён")
+      toast.success(tr("modals:emailVerified"))
       onVerified()
       onClose()
     } catch (err) {
-      toast.error(errText(err, "Неверный код"))
+      toast.error(errText(err, tr("modals:invalidCode")))
     } finally {
       setConfirming(false)
     }
@@ -79,20 +81,17 @@ export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="ПОДТВЕРЖДЕНИЕ EMAIL"
-      subtitle={`Код придёт на ${email}`}
+      title={tr("modals:emailVERIFICATION")}
+      subtitle={tr("modals:theCodeWillBeSentTo", { arg0: email })}
       maxWidth={420}
       variant="sheet"
     >
       <form onSubmit={confirm} className={styles.form}>
-        <p className={styles.note}>
-          Подтверждённая почта нужна, чтобы восстановить пароль. Если письма нет, проверьте папку «Спам».
-          Подтвердить можно и позже — покупки работают без этого.
-        </p>
+        <p className={styles.note}>{tr("modals:aVerifiedEmailLetsYouRecoverYourPassword")}</p>
 
         {sent && (
           <Input
-            label="Код из письма"
+            label={tr("common:codeFromTheEmail")}
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -113,13 +112,9 @@ export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({
               loading={confirming}
               disabled={!code.trim()}
               icon={<MailCheck size={17} />}
-            >
-              Подтвердить
-            </Button>
+            >{tr("common:confirm")}</Button>
           ) : (
-            <Button type="button" variant="gradient" size="lg" loading={sending} onClick={send}>
-              Отправить код
-            </Button>
+            <Button type="button" variant="gradient" size="lg" loading={sending} onClick={send}>{tr("modals:sendCode")}</Button>
           )}
           <div className={styles.row}>
             {sent && (
@@ -129,12 +124,10 @@ export const VerifyEmailModal: React.FC<VerifyEmailModalProps> = ({
                 disabled={sending || cooldown > 0}
                 onClick={send}
               >
-                {cooldown > 0 ? `Отправить ещё раз через ${cooldown} с` : "Отправить ещё раз"}
+                {cooldown > 0 ? tr("modals:resendInS", { arg0: cooldown }) : tr("modals:resend")}
               </button>
             )}
-            <button type="button" className={styles.link} onClick={onClose}>
-              Подтвердить позже
-            </button>
+            <button type="button" className={styles.link} onClick={onClose}>{tr("modals:verifyLater")}</button>
           </div>
         </div>
       </form>

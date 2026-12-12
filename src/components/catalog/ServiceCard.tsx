@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import type { CatalogService } from "@/api/types";
@@ -17,6 +18,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
   categoryName,
   defaultCurrency,
 }) => {
+  const { t: tr } = useTranslation()
   // Strict tag check: ONLY card tag applies to the card!
   const cardMedia = service.attachments?.find((a) => a.tag === "card") || null;
 
@@ -103,20 +105,14 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
       {/* Top Row: Status + Optional HOT badge */}
       <div className={styles.topRow}>
         {service.out_of_stock ? (
-          <Badge variant="muted" size="sm" dot>
-            Нет в наличии
-          </Badge>
+          <Badge variant="muted" size="sm" dot>{tr("catalog:outOfStock")}</Badge>
         ) : (
-          <Badge variant="success" size="sm" dot>
-            Работает
-          </Badge>
+          <Badge variant="success" size="sm" dot>{tr("catalog:operational")}</Badge>
         )}
 
         {service.is_recommended && (
           <Badge variant="accent" size="sm">
-            <Flame size={11} style={{ marginRight: 3, display: "inline" }} />
-            HOT
-          </Badge>
+            <Flame size={11} style={{ marginRight: 3, display: "inline" }} />{tr("catalog:hot")}</Badge>
         )}
       </div>
 
@@ -128,7 +124,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
         <div className={styles.footerRow}>
           <div className={styles.priceWrap}>
             {service.price_type === "tiered" && (
-              <span className={styles.pricePrefix}>от</span>
+              <span className={styles.pricePrefix}>{tr("catalog:from")}</span>
             )}
             <span className={styles.priceVal}>
               {formatCurrency(service.price, currency)}
@@ -136,7 +132,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
           </div>
 
           <span className={styles.ctaChip}>
-            <span>Перейти</span>
+            <span>{tr("catalog:go")}</span>
             <ChevronRight size={14} />
           </span>
         </div>

@@ -1,7 +1,8 @@
+import { useTranslation } from "react-i18next"
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { formatDateTime, getLocale } from "virtual:sb-i18n"
+import { formatDateTime, getLocale } from "@/i18n"
 import { api } from "@/api/client"
 import { getPluginEmbeds } from "@/api/endpoints/plugins"
 import type { UserService } from "@/api/types"
@@ -64,7 +65,7 @@ export interface PluginWidget {
 
 export const widgetContext: PluginWidgetContext = {
   api,
-  locale: getLocale(),
+  get locale() { return getLocale() },
   toast: (text) => toast(text),
   formatDateTime: (value) => formatDateTime(value),
 }
@@ -91,6 +92,7 @@ export async function loadWidget(slug: string, script: string, element: string):
 
 /** 加载插件小组件，并在服务列表变化时让它们准备好菜单项。 */
 export function usePluginWidgets(services: UserService[]): PluginWidget[] {
+  const { i18n } = useTranslation()
   const queryClient = useQueryClient()
   const { data: widgets = [] } = useQuery({
     queryKey: ["plugin-widgets"],
@@ -120,7 +122,7 @@ export function usePluginWidgets(services: UserService[]): PluginWidget[] {
     }
     // 只在订单集合或状态变化时重新准备。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [widgets, ids])
+  }, [widgets, ids, i18n.language])
 
   return widgets
 }

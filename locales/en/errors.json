@@ -1,0 +1,10 @@
+{
+  "backToProfile": "Back to profile",
+  "itLooksLikeYouFollowedAnOutdatedLink": "It looks like you followed an outdated link or the page does not exist.",
+  "pageNotFound": "Page not found",
+  "AUTH_INVALID_CREDENTIALS": "Invalid username or password",
+  "AUTH_REQUIRED": "Sign in required",
+  "AUTH_TOTP_REQUIRED": "Enter your verification code",
+  "AUTH_TOTP_INVALID": "Invalid verification code",
+  "AUTH_TOTP_SETUP_REQUIRED": "Set up two-factor authentication"
+}

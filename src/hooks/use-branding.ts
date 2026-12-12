@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { setTimeZone } from "virtual:sb-i18n"
+import { setTimeZone } from "@/i18n"
 import { api } from "@/api/client"
 import {
   FAVICON_URL_OVERRIDE,
@@ -16,6 +16,7 @@ export interface StoreBranding {
   mascot_url: string | null
   mascot_not_found_url: string | null
   catalog_banner_url: string | null
+  login_notices?: Record<string, string>
   login_notice?: string | null
   theme?: Record<string, unknown>
   settings?: Record<string, unknown>
@@ -98,6 +99,7 @@ interface BrandingApiResponse {
   mascot_url?: string | null
   mascot_not_found_url?: string | null
   catalog_banner_url?: string | null
+  login_notices?: Record<string, string>
   login_notice?: string | null
   theme?: Record<string, unknown>
   settings?: Record<string, unknown>
@@ -133,6 +135,7 @@ export function useBranding() {
           mascot_not_found_url:
             resolveAssetUrl(res.mascot_not_found_url) || DEFAULT_BRANDING.mascot_not_found_url,
           catalog_banner_url: resolveAssetUrl(res.catalog_banner_url) || null,
+          login_notices: res.login_notices,
           login_notice: res.login_notice ?? null,
           theme: res.theme || {},
           settings: s,

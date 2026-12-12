@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next"
 import { LanguagePicker, type LanguagePickerProps } from "@unvislate/sbui-sdk"
-import { getLocale, getLocales, localeName, setLocale } from "virtual:sb-i18n"
+import { getLocale, getLocales, localeName, setLocale } from "@/i18n"
 
-/** 界面语言选择器：接到构建期翻译运行时上，切换语言会刷新页面。 */
+/** 界面语言选择器：切换 i18next 语言并保留当前页面状态。 */
 export function LocaleSwitch(props: Pick<LanguagePickerProps, "align" | "className">) {
+  useTranslation()
   return (
     <LanguagePicker
       locales={getLocales()}

@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -58,9 +60,9 @@ export function paymentLink(p: PaymentInvoice): string | null {
 
 export function paymentTitle(p: PaymentInvoice): string {
   if (p.description) return p.description
-  if (p.target === "balance") return "Пополнение баланса"
-  if (p.target === "renew") return "Продление услуги"
-  return p.user_svc_id ? `Оплата заказа #${p.user_svc_id}` : `Счёт #${p.id}`
+  if (p.target === "balance") return translate("modals:balanceTopUp")
+  if (p.target === "renew") return translate("modals:serviceRenewal")
+  return p.user_svc_id ? translate("modals:paymentForOrder", { arg0: p.user_svc_id }) : translate("modals:bill", { arg0: p.id })
 }
 
 function formatLeft(ms: number): string {
@@ -111,6 +113,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   onUpdated,
   onReorder,
 }) => {
+  const { t: tr } = useTranslation()
   const [status, setStatus] = useState(payment?.status ?? "pending")
   const [now, setNow] = useState(() => Date.now())
   const [checking, setChecking] = useState(false)
@@ -207,9 +210,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     try {
       setChecking(true)
       const next = await checkInvoice(payment.id)
-      if (!apply(next) && next.status === "pending") toast.info("Оплата пока не поступила")
+      if (!apply(next) && next.status === "pending") toast.info(tr("modals:thePaymentHasNotArrivedYet"))
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.detail : "Не удалось проверить оплату")
+      toast.error(err instanceof ApiError ? err.detail : tr("modals:couldNotCheckThePayment"))
     } finally {
       setChecking(false)
     }
@@ -219,7 +222,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     try {
       await saveQr(qrRef.current, qr ?? "", payment.id)
     } catch {
-      toast.error("Не удалось сохранить QR-код")
+      toast.error(tr("modals:couldNotSaveTheQRCode"))
     }
   }
 
@@ -236,9 +239,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         <div className={styles.success}>
           <span className={styles.successIcon}>
             <Check size={32} strokeWidth={3} />
-          </span>
-          Оплата получена
-        </div>
+          </span>{tr("modals:paymentReceived")}</div>
       )
     }
     if (status === "wait") {
@@ -246,11 +247,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         <div className={`${styles.notice} ${styles.warn}`}>
           <Loader2 size={18} className={styles.spin} />
           <div>
-            <b>Подтверждаем оплату</b>
-            <p>
-              Платёжная система ещё не прислала результат. Если вы уже оплатили, повторно платить не нужно:
-              средства зачислятся автоматически. Если вопрос не решится, напишите в поддержку.
-            </p>
+            <b>{tr("modals:confirmingYourPayment")}</b>
+            <p>{tr("modals:thePaymentSystemHasNotReportedTheResult")}</p>
           </div>
         </div>
       )
@@ -260,11 +258,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         <div className={`${styles.notice} ${styles.warn}`}>
           <ShieldAlert size={18} />
           <div>
-            <b>Платёж на проверке</b>
-            <p>
-              Оплата поступила, но сумма или валюта не совпали со счётом. Администратор проверит платёж
-              вручную. Пожалуйста, не оплачивайте повторно; при вопросах напишите в поддержку.
-            </p>
+            <b>{tr("modals:paymentUnderReview")}</b>
+            <p>{tr("modals:thePaymentArrivedButTheAmountOrCurrency")}</p>
           </div>
         </div>
       )
@@ -274,8 +269,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         <div className={styles.notice}>
           <RefreshCw size={18} />
           <div>
-            <b>{status === "refunding" ? "Идёт возврат" : "Средства возвращены"}</b>
-            <p>Деньги вернутся тем же способом, которым была произведена оплата.</p>
+            <b>{status === "refunding" ? tr("common:refundInProgress") : tr("modals:refunded")}</b>
+            <p>{tr("modals:theMoneyWillBeReturnedTheSameWay")}</p>
           </div>
         </div>
       )
@@ -285,11 +280,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         <div className={`${styles.notice} ${styles.danger}`}>
           <XCircle size={18} />
           <div>
-            <b>{status === "cancelled" ? "Счёт отменён" : "Платёж не прошёл"}</b>
+            <b>{status === "cancelled" ? tr("common:invoiceCancelled") : tr("modals:paymentFailed")}</b>
             <p>
               {status === "cancelled"
-                ? "По этому счёту оплата больше не принимается."
-                : "Деньги не списаны. Создайте новый счёт и попробуйте ещё раз, можно другим способом оплаты."}
+                ? tr("modals:thisInvoiceNoLongerAcceptsPayments")
+                : tr("modals:noMoneyWasTakenCreateANewInvoice")}
             </p>
           </div>
         </div>
@@ -303,7 +298,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <>
             <div className={`${styles.qr} ${expired ? styles.qrExpired : ""}`} ref={qrRef}>
               {qr.startsWith("data:image/") ? (
-                <img src={qr} alt="QR" className={styles.qrImage} />
+                <img src={qr} alt={tr("modals:qr")} className={styles.qrImage} />
               ) : (
                 <QRCode
                   value={qr}
@@ -317,18 +312,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   style={{ color: "#09090b" }}
                 />
               )}
-              {expired && <span className={styles.qrOverlay}>QR-код устарел</span>}
+              {expired && <span className={styles.qrOverlay}>{tr("modals:qrCodeExpired")}</span>}
             </div>
             {!expired && mobile && (
               <div className={styles.mobileActions}>
                 {alipayLink && (
-                  <Button variant="gradient" icon={<ExternalLink size={16} />} onClick={() => (window.location.href = alipayLink)}>
-                    Открыть в Alipay
-                  </Button>
+                  <Button variant="gradient" icon={<ExternalLink size={16} />} onClick={() => (window.location.href = alipayLink)}>{tr("modals:openInAlipay")}</Button>
                 )}
-                <Button variant="outline" icon={<Download size={16} />} onClick={save}>
-                  Сохранить QR-код
-                </Button>
+                <Button variant="outline" icon={<Download size={16} />} onClick={save}>{tr("modals:saveQRCode")}</Button>
               </div>
             )}
           </>
@@ -336,8 +327,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           !expired && (
             <p className={styles.note}>
               {popupBlocked
-                ? "Браузер не дал открыть новую вкладку. Откройте страницу оплаты кнопкой ниже."
-                : "Страница оплаты открыта в новой вкладке. После оплаты вернитесь сюда — статус обновится сам."}
+                ? tr("modals:theBrowserBlockedTheNewTabOpenThe")
+                : tr("modals:thePaymentPageOpenedInANewTab")}
             </p>
           )
         )}
@@ -346,15 +337,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <div className={`${styles.notice} ${styles.warn}`}>
             <Clock size={18} />
             <div>
-              <b>Время на оплату истекло</b>
-              <p>Если вы уже оплатили, нажмите «Проверить оплату». Иначе создайте новый счёт.</p>
+              <b>{tr("modals:paymentTimeIsUp")}</b>
+              <p>{tr("modals:ifYouHaveAlreadyPaidPressCheckPayment")}</p>
             </div>
           </div>
         ) : (
           <div className={styles.status}>
-            <Loader2 size={16} className={styles.spin} />
-            Ожидаем оплату
-            {expiresAt !== Infinity && <span className={styles.timer}>· {formatLeft(expiresAt - now)}</span>}
+            <Loader2 size={16} className={styles.spin} />{tr("modals:waitingForPayment")}{expiresAt !== Infinity && <span className={styles.timer}>· {formatLeft(expiresAt - now)}</span>}
           </div>
         )}
       </>
@@ -362,7 +351,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   }
 
   return (
-    <Modal isOpen onClose={onClose} title="ОПЛАТА" subtitle={`${title || paymentTitle(payment)} · Счёт #${payment.id}`} maxWidth={400}>
+    <Modal isOpen onClose={onClose} title={tr("modals:payment")} subtitle={tr("common:invoice", { arg0: title || paymentTitle(payment), arg1: payment.id })} maxWidth={400}>
       <div className={styles.body}>
         <div className={`${styles.method} ${app ? styles[app.tone] : ""}`}>
           {provider?.icon_url ? <img src={provider.icon_url} alt="" /> : <span className={styles.methodDot} />}
@@ -379,19 +368,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 variant={popupBlocked ? "gradient" : "outline"}
                 icon={<ExternalLink size={16} />}
                 onClick={() => window.open(url, "_blank", "noopener")}
-              >
-                Открыть страницу оплаты
-              </Button>
+              >{tr("modals:openThePaymentPage")}</Button>
             )}
             {pending && expired && (
-              <Button variant="gradient" icon={<RefreshCw size={16} />} loading={checking} onClick={checkNow}>
-                Проверить оплату
-              </Button>
+              <Button variant="gradient" icon={<RefreshCw size={16} />} loading={checking} onClick={checkNow}>{tr("modals:checkPayment")}</Button>
             )}
             {((pending && expired) || status === "failed") && (
-              <Button variant="outline" onClick={reorder}>
-                Создать новый счёт
-              </Button>
+              <Button variant="outline" onClick={reorder}>{tr("modals:createANewInvoice")}</Button>
             )}
           </div>
         )}

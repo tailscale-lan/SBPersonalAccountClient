@@ -1,3 +1,4 @@
+import { formatLocal, getLocale } from "@/i18n"
 const CURRENCY_SYMBOLS: Record<string, string> = {
   RUB: "₽",
   USD: "$",
@@ -26,7 +27,7 @@ export function formatCurrency(
   const symbol = getCurrencySymbol(currency);
 
   if (PREFIX_SYMBOL_CURRENCIES.has(currency.toUpperCase())) {
-    const fixed = Math.abs(safe).toLocaleString("en-US", {
+    const fixed = Math.abs(safe).toLocaleString(getLocale(), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -40,7 +41,7 @@ export function formatCurrency(
         ? 0
         : 2;
 
-  const formatted = safe.toLocaleString("ru-RU", {
+  const formatted = safe.toLocaleString(getLocale(), {
     minimumFractionDigits: frac,
     maximumFractionDigits: frac,
   });
@@ -59,7 +60,7 @@ export function formatDate(
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("ru-RU", options);
+  return formatLocal(d, "date", options);
 }
 
 export function formatDateTime(iso: string | null | undefined): string {

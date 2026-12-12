@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { createContext, useCallback, useContext, useState } from "react"
 import { Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
@@ -33,6 +34,7 @@ const ClientLayoutContext = createContext<ClientLayoutContextType>({
 export const useClientLayout = () => useContext(ClientLayoutContext)
 
 export const AppLayout: React.FC = () => {
+  const { t: tr } = useTranslation()
   const [topUpOpen, setTopUpOpen] = useState(false)
   const [promoOpen, setPromoOpen] = useState(false)
   const qc = useQueryClient()
@@ -114,13 +116,11 @@ export const AppLayout: React.FC = () => {
         {needsVerify && (
           <div className={styles.verifyBar}>
             <MailWarning size={16} aria-hidden="true" />
-            <span>Подтвердите почту {user?.email}, чтобы при необходимости восстановить пароль.</span>
+            <span>{tr("layout:verifyYourEmail")} {user?.email}{tr("layout:soYouCanRecoverYourPasswordIfNeeded")}</span>
             <button type="button" className={styles.verifyBtn} onClick={() => {
                 setVerifyKey((k) => k + 1)
                 setVerifyOpen(true)
-              }}>
-              Подтвердить
-            </button>
+              }}>{tr("common:confirm")}</button>
           </div>
         )}
 
@@ -142,8 +142,7 @@ export const AppLayout: React.FC = () => {
               <span className={styles.footerDot} aria-hidden="true" />
               {branding.name && (
                 <div className={styles.copyright}>
-                  © {new Date().getFullYear()} {branding.name}. Все права защищены.
-                </div>
+                  © {new Date().getFullYear()} {branding.name}{tr("layout:allRightsReserved")}</div>
               )}
               {showCredit && (
                 <>
@@ -155,9 +154,7 @@ export const AppLayout: React.FC = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         className={styles.poweredLink}
-                      >
-                        Работает на SaviorBill
-                      </a>
+                      >{tr("layout:poweredBySaviorBill")}</a>
                     )}
                     {version && <span className={styles.versionTag}>{version}</span>}
                   </span>
@@ -171,9 +168,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Telegram канал
-                </a>
+                >{tr("layout:telegramChannel")}</a>
               )}
               {branding.telegram_chat && (
                 <a
@@ -181,9 +176,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Чат
-                </a>
+                >{tr("layout:chat")}</a>
               )}
               {branding.discord_link && (
                 <a
@@ -191,9 +184,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Discord
-                </a>
+                >{tr("layout:discord")}</a>
               )}
               {branding.support_link && (
                 <a
@@ -201,9 +192,7 @@ export const AppLayout: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.supportLink}
-                >
-                  Поддержка
-                </a>
+                >{tr("layout:support")}</a>
               )}
             </div>
           </div>

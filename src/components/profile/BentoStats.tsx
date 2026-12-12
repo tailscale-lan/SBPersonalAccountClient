@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useRef, useState } from "react";
 import { uploadAvatar } from "@/api/endpoints/user";
 import { ApiError } from "@/api/client";
@@ -14,10 +16,10 @@ import styles from "./BentoStats.module.scss";
 
 // API 返回的系统角色键保持原样，这里换成显示名称。
 const ROLE_LABELS: Record<string, string> = {
-  guest: "Гость",
-  banned: "Заблокирован",
-  admin: "Администратор",
-  owner: "Владелец",
+  get guest() { return translate("profile:guest") },
+  get banned() { return translate("profile:blocked") },
+  get admin() { return translate("profile:administrator") },
+  get owner() { return translate("profile:owner") },
 };
 
 export interface BentoStatsProps {
@@ -37,6 +39,7 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
   onAvatarUpdated,
   onOpenTopUp,
 }) => {
+  const { t: tr } = useTranslation()
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -51,27 +54,27 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
 
   const handleAvatarFile = async (file: File) => {
     if (!file.type.startsWith("image/")) {
-      toast.error("Выберите изображение (PNG, JPG, WEBP)");
+      toast.error(tr("profile:selectAnImagePNGJPGWEBP"));
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("Максимальный размер файла — 10 МБ");
+      toast.error(tr("profile:theMaximumFileSizeIs10MB"));
       return;
     }
 
-    const toastId = toast.loading("Загрузка аватара...");
+    const toastId = toast.loading(tr("profile:uploadingAvatar"));
     try {
       setUploading(true);
       await uploadAvatar(file);
       await onAvatarUpdated();
-      toast.success("Аватар обновлен!", { id: toastId });
+      toast.success(tr("profile:avatarUpdated"), { id: toastId });
     } catch (err) {
       const msg =
         err instanceof ApiError
           ? err.detail
           : err instanceof Error
             ? err.message
-            : "Ошибка загрузки аватара";
+            : tr("profile:avatarUploadError");
       toast.error(msg, { id: toastId });
     } finally {
       setUploading(false);
@@ -113,7 +116,7 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
             disabled={uploading}
-            title="Нажмите или перетащите фото для смены аватара"
+            title={tr("profile:clickOrDragAPhotoToChangeThe")}
           >
             {user.avatar_url ? (
               <img src={user.avatar_url} alt={displayName(user, emailMode)} className={styles.avatarImg} />
@@ -136,8 +139,7 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
                 </Badge>
               )}
             </div>
-            <span className={styles.memberSince}>
-              С нами с {formatDate(user.created_at)}
+            <span className={styles.memberSince}>{tr("profile:withUsSince")} {formatDate(user.created_at)}
             </span>
           </div>
         </div>
@@ -146,17 +148,16 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
           <div className={styles.balanceBlock}>
             <span className={styles.balanceLabel}>
               <Wallet size={13} />
-              <span>Текущий баланс</span>
+              <span>{tr("profile:currentBalance")}</span>
             </span>
             <div className={styles.balanceValRow}>
               <span className={styles.balanceValue}>
                 {formatCurrency(balance, currency)}
               </span>
               {bonusBalance > 0 && (
-                <span className={styles.bonusInlineTag} title="Бонусный баланс">
+                <span className={styles.bonusInlineTag} title={tr("common:bonusBalance")}>
                   <Sparkles size={12} />
-                  +{formatCurrency(bonusBalance, currency)} бон.
-                </span>
+                  +{formatCurrency(bonusBalance, currency)} {tr("common:bonus")}</span>
               )}
             </div>
           </div>
@@ -165,24 +166,22 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
             type="button"
             className={styles.topUpInlineBtn}
             onClick={onOpenTopUp}
-          >
-            Пополнить
-          </button>
+          >{tr("common:topUp")}</button>
         </div>
       </div>
 
       {/* Col 2: Static Metrics Stack (strictly NO hover effects) */}
       <div className={styles.metricsCard}>
         <div className={styles.metricRow}>
-          <span className={styles.metricLabel}>Всего покупок</span>
+          <span className={styles.metricLabel}>{tr("profile:totalPurchases")}</span>
           <span className={styles.metricValue}>{purchasesCount}</span>
         </div>
         <div className={styles.metricRow}>
-          <span className={styles.metricLabel}>Активных услуг</span>
+          <span className={styles.metricLabel}>{tr("profile:activeServices")}</span>
           <span className={styles.metricValue}>{activeServicesCount}</span>
         </div>
         <div className={styles.metricRow}>
-          <span className={styles.metricLabel}>Приглашено друзей</span>
+          <span className={styles.metricLabel}>{tr("common:friendsInvited")}</span>
           <span className={styles.metricValue}>{referralCount}</span>
         </div>
       </div>
@@ -192,17 +191,13 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
         <div className={styles.bonusHeader}>
           <div className={styles.bonusTitleRow}>
             <Sparkles size={15} className={styles.bonusIcon} />
-            <span className={styles.bonusTitle}>Реферальный код</span>
+            <span className={styles.bonusTitle}>{tr("profile:referralCode")}</span>
           </div>
-          <Badge variant={referralBonusEarned > 0 ? "accent" : "muted"} size="sm" dot={referralBonusEarned > 0}>
-            Заработано {referralBonusEarned.toFixed(0)} бонусов
-          </Badge>
+          <Badge variant={referralBonusEarned > 0 ? "accent" : "muted"} size="sm" dot={referralBonusEarned > 0}>{tr("profile:earned")} {referralBonusEarned.toFixed(0)} {tr("profile:bonuses")}</Badge>
         </div>
 
         <div className={styles.bonusBody}>
-          <p className={styles.bonusHint}>
-            Делитесь кодом с друзьями и получайте бонусы с каждой их покупки
-          </p>
+          <p className={styles.bonusHint}>{tr("profile:shareYourCodeWithFriendsAndGetBonuses")}</p>
         </div>
 
         <div className={styles.refCodeRow}>
@@ -212,10 +207,10 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
               type="button"
               className={styles.copyCodeBtn}
               onClick={() => copy(user.ref_code!, "ref-code")}
-              title="Скопировать реферальный код"
+              title={tr("profile:copyReferralCode")}
             >
               {copiedKey === "ref-code" ? <Check size={14} /> : <Copy size={14} />}
-              <span>{copiedKey === "ref-code" ? "Готово" : "Копировать"}</span>
+              <span>{copiedKey === "ref-code" ? tr("profile:done") : tr("common:copy")}</span>
             </button>
           )}
         </div>

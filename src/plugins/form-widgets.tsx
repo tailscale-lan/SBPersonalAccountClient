@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query"
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
@@ -71,8 +72,9 @@ const WidgetHost: React.FC<{
  */
 export function usePluginForm(slot: PluginFormSlot, state: Omit<PluginFormState, "rejected"> = {}) {
   const queryClient = useQueryClient()
+  const { i18n } = useTranslation()
   const { data: widgets = [], refetch } = useQuery({
-    queryKey: ["plugin-form-widgets", slot],
+    queryKey: ["plugin-form-widgets", slot, i18n.language],
     staleTime: Infinity,
     queryFn: () => loadFormWidgets(queryClient, slot),
   })

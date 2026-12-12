@@ -49,6 +49,14 @@ docker pull ghcr.io/unvislate/sbpersonalaccountclient:latest
 
 ---
 
+## Языки интерфейса
+
+Переводы для `react-i18next` хранятся в `locales/<язык>/<раздел>.json`. В компонентах используйте `const { t: tr } = useTranslation()` и вызовы вида `tr("common:copy")`. Для подстановок используется синтаксис `%{name}`. Проверка каталогов запускается командой `npm run i18n:check`.
+
+Параметры сборки Vite и Docker (`--build-arg`) задают список языков `VITE_SUPPORTED_LOCALES=zh-CN,en,ru`, язык по умолчанию `VITE_DEFAULT_LOCALE` (первый в списке), определение языка браузера `VITE_AUTO_DETECT_LOCALE=true` и часовой пояс `VITE_DEFAULT_TIMEZONE=Asia/Shanghai`. Часовой пояс сайта из API имеет приоритет.
+
+Выбор сохраняется в `sb.locale` и cookie `sb_locale`. После входа используется язык аккаунта, а изменения сохраняются через `PATCH /api/v1/user/me`. Запросы передают язык в `X-SB-Locale`. Для сохранения предпочтений и переводов каталога нужна миграция SaviorBill `0012_localization` и версия SDK из сабмодуля.
+
 ## Локальная разработка
 
 Репозиторий использует сабмодуль `vendor/sbuiSDK`. Клонируйте с `--recurse-submodules`:

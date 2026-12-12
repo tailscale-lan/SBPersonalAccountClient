@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useState, useEffect, useRef } from "react"
 import { NavLink, Link } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
@@ -22,7 +24,7 @@ import {
 } from "lucide-react"
 import clsx from "clsx"
 import styles from "./Header.module.scss"
-import { getLocale, getLocales, localeName, setLocale } from "virtual:sb-i18n"
+import { getLocale, getLocales, localeName, setLocale } from "@/i18n"
 
 export interface HeaderProps {
   onOpenTopUp: () => void
@@ -30,11 +32,12 @@ export interface HeaderProps {
 }
 
 const NAV_LINKS = [
-  { to: "/catalog", label: "Каталог", icon: <ShoppingBag size={16} /> },
-  { to: "/profile", label: "Профиль", icon: <User size={16} />, authOnly: true },
+  { to: "/catalog", get label() { return translate("common:catalog") }, icon: <ShoppingBag size={16} /> },
+  { to: "/profile", get label() { return translate("layout:profile") }, icon: <User size={16} />, authOnly: true },
 ]
 
 export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
+  const { t: tr } = useTranslation()
   const { user, isAuthenticated, logout } = useAuth()
   const { branding } = useBranding()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -89,7 +92,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
           </Link>
 
           {/* Desktop Nav */}
-          <nav className={styles.nav} aria-label="Основная навигация">
+          <nav className={styles.nav} aria-label={tr("layout:mainNavigation")}>
             {visibleLinks.map((link) => (
               <NavLink
                 key={link.to}
@@ -115,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                   setDropdownOpen(false)
                   setLangOpen((v) => !v)
                 }}
-                aria-label="Язык интерфейса"
+                aria-label={tr("layout:interfaceLanguage")}
                 aria-expanded={langOpen}
               >
                 <div className={styles.avatar}>
@@ -160,8 +163,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                   className={styles.balanceChip}
                   title={
                     bonusBalance > 0
-                      ? `Баланс: ${formatCurrency(balance, currency)} · Бонусы: ${formatCurrency(bonusBalance, currency)}`
-                      : `Баланс: ${formatCurrency(balance, currency)}`
+                      ? tr("layout:balanceBonuses", { arg0: formatCurrency(balance, currency), arg1: formatCurrency(bonusBalance, currency) })
+                      : tr("layout:balance", { arg0: formatCurrency(balance, currency) })
                   }
                 >
                   <Wallet size={14} className={styles.walletIcon} />
@@ -171,14 +174,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                   {bonusBalance > 0 && (
                     <span className={styles.bonusAmt}>
                       <Sparkles size={11} />
-                      +{bonusBalance.toFixed(0)} бон.
-                    </span>
+                      +{bonusBalance.toFixed(0)} {tr("common:bonus")}</span>
                   )}
                   <button
                     type="button"
                     className={styles.plusBtn}
                     onClick={onOpenTopUp}
-                    title="Пополнить баланс"
+                    title={tr("common:topUpBalance")}
                   >
                     <Plus size={13} />
                   </button>
@@ -193,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                       setLangOpen(false)
                       setDropdownOpen((v) => !v)
                     }}
-                    aria-label="Меню профиля"
+                    aria-label={tr("layout:profileMenu")}
                     aria-expanded={dropdownOpen}
                   >
                     <div className={styles.avatar}>
@@ -223,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                           onClick={() => setDropdownOpen(false)}
                         >
                           <User size={15} />
-                          <span>Мой профиль</span>
+                          <span>{tr("common:myProfile")}</span>
                         </Link>
                         <button
                           type="button"
@@ -231,7 +233,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                           onClick={handleLogout}
                         >
                           <LogOut size={15} />
-                          <span>Выйти</span>
+                          <span>{tr("layout:signOut")}</span>
                         </button>
                       </motion.div>
                     )}
@@ -241,7 +243,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
             ) : (
               <Link to="/login" className={styles.loginBtn}>
                 <LogIn size={15} />
-                <span>Войти</span>
+                <span>{tr("layout:signIn")}</span>
               </Link>
             )}
 
@@ -250,7 +252,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
               type="button"
               className={styles.hamburger}
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}
+              aria-label={menuOpen ? tr("layout:closeMenu") : tr("layout:openMenu")}
               aria-expanded={menuOpen}
             >
               {menuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -280,7 +282,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                 type="button"
                 className={styles.hamburger}
                 onClick={() => setMenuOpen(false)}
-                aria-label="Закрыть меню"
+                aria-label={tr("layout:closeMenu")}
               >
                 <X size={22} />
               </button>
@@ -320,15 +322,15 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                 >
                   <button type="button" className={styles.mobileActionBtn} onClick={() => { setMenuOpen(false); onOpenTopUp() }}>
                     <Plus size={16} />
-                    <span>Пополнить баланс</span>
+                    <span>{tr("common:topUpBalance")}</span>
                   </button>
                   <button type="button" className={styles.mobileActionBtn} onClick={() => { setMenuOpen(false); onOpenPromo() }}>
                     <Tag size={16} />
-                    <span>Промокод</span>
+                    <span>{tr("common:promoCode")}</span>
                   </button>
                   <button type="button" className={clsx(styles.mobileActionBtn, styles.mobileLogout)} onClick={handleLogout}>
                     <LogOut size={16} />
-                    <span>Выйти</span>
+                    <span>{tr("layout:signOut")}</span>
                   </button>
                 </motion.div>
               ) : (
@@ -340,7 +342,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                 >
                   <Link to="/login" className={styles.mobileLoginBtn} onClick={() => setMenuOpen(false)}>
                     <LogIn size={16} />
-                    <span>Войти в аккаунт</span>
+                    <span>{tr("layout:signIn2")}</span>
                   </Link>
                 </motion.div>
               )}
