@@ -1,3 +1,5 @@
+import { getLocale } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -32,6 +34,7 @@ import {
   Info,
 } from "lucide-react";
 import styles from "./AuthPage.module.scss";
+import { LocaleSwitch } from "@/components/common/LocaleSwitch";
 
 export interface AuthPageProps {
   initialMode?: "login" | "register" | "claim" | "reset";
@@ -44,6 +47,7 @@ interface OAuthProviderItem {
 }
 
 export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => {
+  const { t: tr } = useTranslation()
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -84,9 +88,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   React.useEffect(() => {
     if (!isRegistrationAllowed && mode === "register") {
       navigate("/login", { replace: true });
-      toast.info("Регистрация новых пользователей временно отключена");
+      toast.info(tr("auth:newUserSignUpIsTemporarilyDisabled"));
     }
-  }, [isRegistrationAllowed, mode, navigate]);
+  }, [tr, isRegistrationAllowed, mode, navigate]);
 
   const { data: oauthProviders = [] } = useQuery<OAuthProviderItem[]>({
     queryKey: ["auth-oauth-providers"],
@@ -123,7 +127,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       }
     } catch (err) {
       const msg =
-        err instanceof ApiError ? err.detail : "Не удалось запустить вход через " + providerSlug;
+        err instanceof ApiError ? err.detail : tr("auth:failedToStartSigningInWith") + providerSlug;
       toast.error(msg);
     }
   };
@@ -134,34 +138,34 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     if (mode === "reset") {
       if (!resetSent) {
         if (!resetEmail.trim()) {
-          toast.error("Введите email для сброса пароля");
+          toast.error(tr("auth:enterAnEmailToResetThePassword"));
           return;
         }
         try {
           setSubmitting(true);
           await requestPasswordReset(resetEmail.trim());
           setResetSent(true);
-          toast.info("Код для сброса пароля отправлен на ваш email");
+          toast.info(tr("auth:aPasswordResetCodeWasSentToYour"));
         } catch (err) {
           const msg =
             err instanceof ApiError
               ? err.detail
               : err instanceof Error
                 ? err.message
-                : "Не удалось запросить сброс пароля";
+                : tr("auth:failedToRequestAPasswordReset");
           toast.error(msg);
         } finally {
           setSubmitting(false);
         }
       } else {
         if (!resetCode.trim() || !resetNewPassword) {
-          toast.error("Введите код подтверждения и новый пароль");
+          toast.error(tr("auth:enterTheConfirmationCodeAndANewPassword"));
           return;
         }
         try {
           setSubmitting(true);
           await confirmPasswordReset(resetEmail.trim(), resetCode.trim(), resetNewPassword);
-          toast.success("Пароль успешно изменён! Войдите с новым паролем.");
+          toast.success(tr("auth:passwordChangedSignInWithTheNewPassword"));
           setMode("login");
           setResetSent(false);
           setPasswordValue("");
@@ -171,7 +175,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               ? err.detail
               : err instanceof Error
                 ? err.message
-                : "Неверный код или ошибка сброса пароля";
+                : tr("auth:invalidCodeOrPasswordResetError");
           toast.error(msg);
         } finally {
           setSubmitting(false);
@@ -183,34 +187,34 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     if (mode === "claim") {
       if (!claimToken) {
         if (!claimEmail.trim()) {
-          toast.error("Введите email гостевого аккаунта");
+          toast.error(tr("auth:enterTheGuestAccountEmail"));
           return;
         }
         try {
           setSubmitting(true);
           const res = await requestGuestClaim(claimEmail.trim());
           setClaimToken(res.claim_token);
-          toast.info("Код подтверждения отправлен на почту");
+          toast.info(tr("auth:aConfirmationCodeWasSentToYourEmail"));
         } catch (err) {
           const msg =
             err instanceof ApiError
               ? err.detail
               : err instanceof Error
                 ? err.message
-                : "Ошибка запроса активации";
+                : tr("auth:activationRequestError");
           toast.error(msg);
         } finally {
           setSubmitting(false);
         }
       } else {
         if (!claimCode.trim() || !claimPassword) {
-          toast.error("Введите код из письма и новый пароль");
+          toast.error(tr("auth:enterTheCodeFromTheEmailAndA"));
           return;
         }
         try {
           setSubmitting(true);
           await claimGuestAccount(claimToken.trim(), claimCode.trim(), claimPassword);
-          toast.success("Аккаунт успешно активирован и привязан!");
+          toast.success(tr("auth:accountActivatedAndLinked"));
           navigate("/profile", { replace: true });
         } catch (err) {
           const msg =
@@ -218,7 +222,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               ? err.detail
               : err instanceof Error
                 ? err.message
-                : "Ошибка активации аккаунта";
+                : tr("auth:accountActivationError");
           toast.error(msg);
         } finally {
           setSubmitting(false);
@@ -228,19 +232,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     }
 
     if (!loginValue.trim()) {
-      toast.error("Введите логин");
+      toast.error(tr("auth:enterLogin"));
       return;
     }
     if (!passwordValue) {
-      toast.error("Введите пароль");
+      toast.error(tr("auth:enterPassword"));
       return;
     }
     if (mode === "register" && !isRegistrationAllowed) {
-      toast.error("Регистрация новых пользователей отключена");
+      toast.error(tr("auth:newUserSignUpIsDisabled"));
       return;
     }
     if (mode === "register" && !emailValue.trim()) {
-      toast.error("Введите Email для регистрации");
+      toast.error(tr("auth:enterAnEmailToSignUp"));
       return;
     }
 
@@ -249,22 +253,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
 
       if (oauth2faToken) {
         if (!oauth2faCode.trim()) {
-          toast.error("Введите код 2FA или резервный код");
+          toast.error(tr("auth:enterA2FACodeOrBackupCode"));
           return;
         }
         await confirmOAuth2fa(oauth2faToken, oauth2faCode.trim());
-        toast.success("Вход выполнен!");
+        toast.success(tr("auth:signedIn"));
         window.location.assign("/profile");
         return;
       }
 
       if (mode === "login") {
         await login(loginValue.trim(), passwordValue, totpValue.trim() || undefined);
-        toast.success("Вход выполнен успешно!");
+        toast.success(tr("auth:signedIn2"));
         navigate(returnUrl, { replace: true });
       } else {
         await register(loginValue.trim(), emailValue.trim(), passwordValue);
-        toast.success("Регистрация успешна!");
+        toast.success(tr("auth:signedUp"));
         navigate("/profile", { replace: true });
       }
     } catch (err) {
@@ -272,13 +276,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       if (
         err instanceof ApiError &&
         ((err.status === 400 && err.detail === "TOTP_REQUIRED") ||
-          (err.status === 401 && (err.detail === "totp required" || err.detail === "invalid totp")))
+          (err.status === 401 && (err.code === "AUTH_TOTP_REQUIRED" || err.code === "AUTH_TOTP_INVALID")))
       ) {
         setRequiresTotp(true);
-        if (err.detail === "invalid totp") {
-          toast.error("Неверный код двухфакторной аутентификации");
+        if (err.code === "AUTH_TOTP_INVALID") {
+          toast.error(tr("auth:invalidTwoFactorAuthenticationCode"));
         } else {
-          toast.info("Введите 6-значный код двухфакторной аутентификации");
+          toast.info(tr("auth:enterThe6DigitTwoFactorAuthenticationCode"));
         }
         return;
       }
@@ -287,10 +291,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           ? err.detail
           : err instanceof Error
             ? err.message
-            : "Ошибка входа в систему";
+            : tr("auth:signInError");
       const msg =
-        rawMsg === "invalid login or password"
-          ? "Неверный логин или пароль"
+        (err instanceof ApiError && err.code === "AUTH_INVALID_CREDENTIALS") || rawMsg === "invalid login or password"
+          ? tr("errors:AUTH_INVALID_CREDENTIALS")
           : rawMsg;
       toast.error(msg);
     } finally {
@@ -299,13 +303,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   };
 
   const tabItems = [
-    { id: "login", label: "Авторизация" },
-    ...(isRegistrationAllowed ? [{ id: "register", label: "Регистрация" }] : []),
+    { id: "login", label: tr("auth:signIn") },
+    ...(isRegistrationAllowed ? [{ id: "register", label: tr("auth:signUp") }] : []),
   ];
 
   return (
     <div className={styles.page}>
       <div className={styles.ambientGlow} aria-hidden="true" />
+      <div className={styles.localeCorner}>
+        <LocaleSwitch />
+      </div>
 
       <Reveal variant="fade-blur" eager className={styles.authContainer}>
         {/* Left Poster Card */}
@@ -335,9 +342,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           </div>
 
           <div className={styles.posterFooter}>
-            <p className={styles.posterFooterText}>
-              Закрытый личный кабинет · Защищённое соединение
-            </p>
+            <p className={styles.posterFooterText}>{tr("auth:privateAccountSecureConnection")}</p>
           </div>
         </div>
 
@@ -353,28 +358,28 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             <h1 className={styles.title}>
               <MaskText direction="up" duration={600}>
                 {mode === "claim"
-                  ? "АКТИВАЦИЯ ДОСТУПА"
+                  ? tr("auth:accessACTIVATION")
                   : mode === "reset"
-                    ? "СБРОС ПАРОЛЯ"
-                    : "ДОБРО ПОЖАЛОВАТЬ!"}
+                    ? tr("auth:passwordRESET")
+                    : tr("auth:welcome")}
               </MaskText>
             </h1>
             <p className={styles.subtitle}>
               {mode === "claim"
                 ? !claimToken
-                  ? "Введите email гостевого аккаунта для получения кода подтверждения"
-                  : "Введите код подтверждения из письма и задайте постоянный пароль"
+                  ? tr("auth:enterTheGuestAccountEmailToReceiveA")
+                  : tr("auth:enterTheConfirmationCodeFromTheEmailAnd2")
                 : mode === "reset"
                   ? !resetSent
-                    ? "Введите адрес электронной почты для получения кода сброса пароля"
-                    : "Введите код подтверждения из письма и новый пароль"
+                    ? tr("auth:enterYourEmailAddressToReceiveAPassword")
+                    : tr("auth:enterTheConfirmationCodeFromTheEmailAnd")
                   : mode === "login"
                     ? isOrderRedirect
-                      ? "Войдите в аккаунт, чтобы просмотреть выданную услугу или ключ по вашему заказу"
-                      : "Войдите в аккаунт для управления услугами и балансом"
+                      ? tr("auth:signInToViewTheServiceOrKey")
+                      : tr("auth:signInToManageServicesAndBalance")
                     : isOrderRedirect
-                      ? "Зарегистрируйтесь, чтобы получить доступ к выданной услуге"
-                      : "Создайте учетную запись для доступа к личному кабинету"}
+                      ? tr("auth:signUpToAccessTheIssuedService")
+                      : tr("auth:createAnAccountToAccessYourPersonalAccount")}
             </p>
           </div>
 
@@ -388,14 +393,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               }}
             >
               <KeyRound size={16} />
-              <div>Войдите в аккаунт для просмотра вашего заказа и выданного ключа</div>
+              <div>{tr("auth:signInToViewYourOrderAndThe")}</div>
             </div>
           )}
 
-          {branding.login_notice && (
+          {(branding.login_notices?.[getLocale()] ?? branding.login_notice) && (
             <div className={styles.loginNotice}>
               <Info size={16} />
-              <div>{branding.login_notice}</div>
+              <div>{(branding.login_notices?.[getLocale()] ?? branding.login_notice)}</div>
             </div>
           )}
 
@@ -415,23 +420,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               <>
                 <div className={styles.loginNotice}>
                   <Info size={16} />
-                  <div>
-                    Аккаунт защищён 2FA. Введите одноразовый или резервный код для завершения входа через OAuth.
-                  </div>
+                  <div>{tr("auth:theAccountIsProtectedWith2FAEnterA")}</div>
                 </div>
                 <Input
-                  label="Код 2FA или резервный код"
+                  label={tr("common:2faCodeOrBackupCode")}
                   type="text"
                   value={oauth2faCode}
                   onChange={(e) => setOauth2faCode(e.target.value)}
                   leftIcon={<KeyRound size={16} />}
-                  placeholder="000000 или резервный код"
+                  placeholder={tr("common:000000OrABackupCode")}
                   required
                   autoFocus
                 />
-                <Button type="submit" variant="gradient" size="lg" loading={submitting} className={styles.submitBtn}>
-                  Подтвердить вход
-                </Button>
+                <Button type="submit" variant="gradient" size="lg" loading={submitting} className={styles.submitBtn}>{tr("auth:confirmSignIn")}</Button>
                 <Button
                   type="button"
                   variant="ghost"
@@ -441,20 +442,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                     setOauth2faCode("");
                     navigate("/login", { replace: true });
                   }}
-                >
-                  Отмена
-                </Button>
+                >{tr("common:cancel")}</Button>
               </>
             ) : (
               <>
             {/* ── Mode: Claim ── */}
             {mode === "claim" && !claimToken && (
               <Input
-                label="Email гостевого аккаунта"
+                label={tr("auth:guestAccountEmail")}
                 type="email"
                 value={claimEmail}
                 onChange={(e) => setClaimEmail(e.target.value)}
-                placeholder="guest@example.com"
+                placeholder={tr("auth:guestExampleCom")}
                 leftIcon={<Mail size={17} />}
                 autoComplete="email"
                 required
@@ -464,16 +463,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             {mode === "claim" && Boolean(claimToken) && (
               <>
                 <Input
-                  label="Код подтверждения (из письма)"
+                  label={tr("auth:confirmationCodeFromTheEmail2")}
                   type="text"
                   value={claimCode}
                   onChange={(e) => setClaimCode(e.target.value)}
-                  placeholder="6-значный код"
+                  placeholder={tr("profile:6DigitCode")}
                   leftIcon={<KeyRound size={17} />}
                   required
                 />
                 <Input
-                  label="Новый пароль"
+                  label={tr("common:newPassword")}
                   type={showPassword ? "text" : "password"}
                   value={claimPassword}
                   onChange={(e) => setClaimPassword(e.target.value)}
@@ -486,7 +485,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                       type="button"
                       className={styles.eyeBtn}
                       onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                      aria-label={showPassword ? tr("auth:hidePassword") : tr("auth:showPassword")}
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -498,11 +497,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             {/* ── Mode: Reset Password ── */}
             {mode === "reset" && !resetSent && (
               <Input
-                label="Электронная почта"
+                label={tr("common:email")}
                 type="email"
                 value={resetEmail}
                 onChange={(e) => setResetEmail(e.target.value)}
-                placeholder="name@example.com"
+                placeholder={tr("auth:nameExampleCom")}
                 leftIcon={<Mail size={17} />}
                 autoComplete="email"
                 required
@@ -512,16 +511,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             {mode === "reset" && resetSent && (
               <>
                 <Input
-                  label="Код подтверждения из письма"
+                  label={tr("auth:confirmationCodeFromTheEmail")}
                   type="text"
                   value={resetCode}
                   onChange={(e) => setResetCode(e.target.value)}
-                  placeholder="Код подтверждения"
+                  placeholder={tr("auth:confirmationCode")}
                   leftIcon={<KeyRound size={17} />}
                   required
                 />
                 <Input
-                  label="Новый пароль"
+                  label={tr("common:newPassword")}
                   type={showPassword ? "text" : "password"}
                   value={resetNewPassword}
                   onChange={(e) => setResetNewPassword(e.target.value)}
@@ -534,7 +533,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                       type="button"
                       className={styles.eyeBtn}
                       onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                      aria-label={showPassword ? tr("auth:hidePassword") : tr("auth:showPassword")}
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -553,8 +552,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                     animate={{ opacity: 1, y: 0 }}
                     className={styles.totpGroup}
                   >
-                    <span className={styles.totpLabel}>
-                      Двухфакторная аутентификация — введите 6-значный код для «{loginValue}»
+                    <span className={styles.totpLabel}>{tr("auth:twoFactorAuthenticationEnterThe6DigitCode")}{loginValue}»
                     </span>
                     <OTPInput
                       value={totpValue}
@@ -570,18 +568,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                         setRequiresTotp(false);
                         setTotpValue("");
                       }}
-                    >
-                      Назад ко входу
-                    </button>
+                    >{tr("auth:backToSignIn")}</button>
                   </motion.div>
                 ) : (
                   <>
                     <Input
-                      label="Логин"
+                      label={tr("auth:login")}
                       type="text"
                       value={loginValue}
                       onChange={(e) => setLoginValue(e.target.value)}
-                      placeholder="Ваш логин"
+                      placeholder={tr("auth:yourLogin")}
                       leftIcon={<User size={17} />}
                       autoComplete="username"
                       required
@@ -598,11 +594,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                           style={{ overflow: "hidden" }}
                         >
                           <Input
-                            label="Электронная почта"
+                            label={tr("common:email")}
                             type="email"
                             value={emailValue}
                             onChange={(e) => setEmailValue(e.target.value)}
-                            placeholder="name@example.com"
+                            placeholder={tr("auth:nameExampleCom")}
                             leftIcon={<Mail size={17} />}
                             autoComplete="email"
                             required
@@ -612,7 +608,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                     </AnimatePresence>
 
                     <Input
-                      label="Пароль"
+                      label={tr("auth:password")}
                       type={showPassword ? "text" : "password"}
                       value={passwordValue}
                       onChange={(e) => setPasswordValue(e.target.value)}
@@ -625,7 +621,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                           type="button"
                           className={styles.eyeBtn}
                           onClick={() => setShowPassword((v) => !v)}
-                          aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                          aria-label={showPassword ? tr("auth:hidePassword") : tr("auth:showPassword")}
                         >
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
@@ -645,7 +641,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className={styles.checkbox}
                   />
-                  <span>Запомнить</span>
+                  <span>{tr("auth:remember")}</span>
                 </label>
                 <div style={{ display: "flex", gap: "10px" }}>
                   <button
@@ -655,9 +651,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                       setMode("reset");
                       setResetSent(false);
                     }}
-                  >
-                    Забыли пароль?
-                  </button>
+                  >{tr("auth:forgotPassword")}</button>
                   <button
                     type="button"
                     className={styles.textLink}
@@ -665,9 +659,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                       setMode("claim");
                       setClaimToken("");
                     }}
-                  >
-                    Активация?
-                  </button>
+                  >{tr("auth:activation")}</button>
                 </div>
               </div>
             )}
@@ -682,26 +674,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                     setClaimToken("");
                     setResetSent(false);
                   }}
-                >
-                  Вернуться ко входу
-                </button>
+                >{tr("auth:backToSignIn2")}</button>
                 {mode === "claim" && Boolean(claimToken) && (
                   <button
                     type="button"
                     className={styles.textLink}
                     onClick={() => setClaimToken("")}
-                  >
-                    Сменить email
-                  </button>
+                  >{tr("auth:changeEmail")}</button>
                 )}
                 {mode === "reset" && resetSent && (
                   <button
                     type="button"
                     className={styles.textLink}
                     onClick={() => setResetSent(false)}
-                  >
-                    Запросить код снова
-                  </button>
+                  >{tr("auth:requestTheCodeAgain")}</button>
                 )}
               </div>
             )}
@@ -717,15 +703,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             >
               {mode === "claim"
                 ? !claimToken
-                  ? "Получить код активации"
-                  : "Активировать аккаунт"
+                  ? tr("auth:getActivationCode")
+                  : tr("auth:activateAccount")
                 : mode === "reset"
                   ? !resetSent
-                    ? "Отправить код сброса"
-                    : "Сменить пароль"
+                    ? tr("auth:sendResetCode")
+                    : tr("auth:changePassword")
                   : mode === "login"
-                    ? "Войти в кабинет"
-                    : "Создать аккаунт"}
+                    ? tr("auth:goToAccount")
+                    : tr("auth:createAccount")}
             </Button>
               </>
             )}
@@ -735,7 +721,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           {(mode === "login" || mode === "register") && oauthProviders.length > 0 && (
             <>
               <div className={styles.oauthDivider}>
-                <span>или войти через</span>
+                <span>{tr("auth:orSignInWith")}</span>
               </div>
               <div className={styles.oauthList}>
                 {oauthProviders.map((prov) => (

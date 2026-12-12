@@ -1,3 +1,4 @@
+import { translate } from "@/i18n"
 export interface ParsedUA {
   browser: string;
   os: string;
@@ -9,7 +10,7 @@ export function parseUserAgent(uaString: string): ParsedUA {
   const ua = uaString.toLowerCase();
 
   // OS detection
-  let os = "Неизвестная ОС";
+  let os = translate("common:unknownOS");
   let icon: ParsedUA["icon"] = "laptop";
   let deviceType: ParsedUA["deviceType"] = "desktop";
 
@@ -33,7 +34,7 @@ export function parseUserAgent(uaString: string): ParsedUA {
   }
 
   // Browser detection
-  let browser = "Браузер";
+  let browser = translate("common:browser");
   if (ua.includes("edg/")) {
     browser = "Microsoft Edge";
   } else if (ua.includes("opr/") || ua.includes("opera/")) {

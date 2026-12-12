@@ -1,0 +1,20 @@
+{
+  "allRightsReserved": ". All rights reserved.",
+  "balance": "Balance: %{arg0}",
+  "balanceBonuses": "Balance: %{arg0} · Bonuses: %{arg1}",
+  "chat": "Chat",
+  "closeMenu": "Close menu",
+  "discord": "Discord",
+  "interfaceLanguage": "Interface language",
+  "mainNavigation": "Main navigation",
+  "openMenu": "Open menu",
+  "profile": "Profile",
+  "profileMenu": "Profile menu",
+  "signIn": "Sign in",
+  "signIn2": "Sign in",
+  "signOut": "Sign out",
+  "support": "Support",
+  "telegramChannel": "Telegram channel",
+  "poweredBy": "Powered by",
+  "saviorbill": "SaviorBill"
+}

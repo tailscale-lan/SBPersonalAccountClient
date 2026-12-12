@@ -1,3 +1,4 @@
+import { translate } from "@/i18n"
 import React from "react";
 
 interface ErrorBoundaryState {
@@ -34,12 +35,8 @@ export class ErrorBoundary extends React.Component<
             background: "#0b0b0d",
           }}
         >
-          <h2 style={{ fontSize: "20px", fontWeight: 600 }}>
-            Произошла непредвиденная ошибка интерфейса
-          </h2>
-          <p style={{ fontSize: "14px", opacity: 0.75 }}>
-            Попробуйте обновить страницу.
-          </p>
+          <h2 style={{ fontSize: "20px", fontWeight: 600 }}>{translate("common:anUnexpectedInterfaceErrorOccurred")}</h2>
+          <p style={{ fontSize: "14px", opacity: 0.75 }}>{translate("common:tryReloadingThePage")}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
@@ -52,9 +49,7 @@ export class ErrorBoundary extends React.Component<
               cursor: "pointer",
               fontWeight: 600,
             }}
-          >
-            Обновить страницу
-          </button>
+          >{translate("common:reloadPage")}</button>
         </div>
       );
     }

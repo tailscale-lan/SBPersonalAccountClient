@@ -366,3 +366,11 @@
   height: 16px;
   object-fit: contain;
 }
+
+// 登录、注册页没有页眉，语言选择器固定在右上角。
+.localeCorner {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
@@ -32,6 +33,7 @@ export interface TopUpModalProps {
 const BASE_PRESET_AMOUNTS = [100, 500, 1000, 2500, 5000, 10000];
 
 export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSuccess }) => {
+  const { t: tr } = useTranslation()
   const { user } = useAuth();
   const { branding } = useBranding();
 
@@ -172,7 +174,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
         onClick={() => handleSelectProvider(p)}
       >
         {featuredBadge && p.is_recommended && (
-          <span className={styles.recommendedPill}>РЕКОМЕНДУЕМ</span>
+          <span className={styles.recommendedPill}>{tr("modals:recommended")}</span>
         )}
 
         <span className={styles.radioDot}>
@@ -189,7 +191,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
         </div>
 
         <span className={clsx(styles.feeBadge, fee.hasFee ? styles.feeWarn : styles.feeFree)}>
-          {fee.hasFee ? `+${fee.percent} %` : "Без комиссии"}
+          {fee.hasFee ? `+${fee.percent} %` : tr("modals:noFee")}
         </span>
       </button>
     );
@@ -199,11 +201,11 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
     e?.preventDefault();
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      toast.error("Введите корректную сумму пополнения");
+      toast.error(tr("modals:enterAValidTopUpAmount"));
       return;
     }
     if (!activeProvider) {
-      toast.error("Выберите способ оплаты");
+      toast.error(tr("modals:selectAPaymentMethod"));
       return;
     }
 
@@ -221,12 +223,12 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
 
       const redirectUrl = res?.payment_url || res?.pay_url;
       if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
-        toast.success("Переход на страницу оплаты...");
+        toast.success(tr("common:openingThePaymentPage"));
         window.location.href = redirectUrl;
       } else if (redirectUrl) {
-        toast.error("Некорректная ссылка на оплату");
+        toast.error(tr("common:invalidPaymentLink"));
       } else {
-        toast.success("Счёт на оплату создан!");
+        toast.success(tr("modals:paymentBillCreated"));
         onSuccess?.();
         onClose();
       }
@@ -236,7 +238,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
           ? err.detail
           : err instanceof Error
             ? err.message
-            : "Ошибка создания платежа";
+            : tr("modals:paymentCreationError");
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -247,15 +249,15 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="ПОПОЛНЕНИЕ БАЛАНСА"
-      subtitle={`Текущий баланс: ${formatCurrency(currentBalance, brandCurrency)}`}
+      title={tr("modals:balanceTOPUP")}
+      subtitle={tr("modals:currentBalance", { arg0: formatCurrency(currentBalance, brandCurrency) })}
       maxWidth={480}
       variant="sheet"
     >
       <form onSubmit={handleTopUp} className={styles.container}>
         {/* Preset Capsules */}
         <div className={styles.section}>
-          <span className={styles.label}>Сумма пополнения</span>
+          <span className={styles.label}>{tr("modals:topUpAmount")}</span>
           <div className={styles.presetsGrid}>
             {presetAmounts.map((val) => {
               const isSelected = amount === String(val);
@@ -278,20 +280,18 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
             step="any"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="Или введите свою сумму"
+            placeholder={tr("modals:orEnterYourOwnAmount")}
             rightSlot={<span className={styles.currencyTag}>{activeCurrency}</span>}
           />
 
           {validAmount > 0 && (preview.isForeign || preview.feePercent > 0) && (
             <div className={styles.conversionHint}>
               {preview.isForeign && preview.baseCredit > 0 && (
-                <span>
-                  На баланс: <strong>≈ {formatCurrency(preview.baseCredit, brandCurrency)}</strong>
+                <span>{tr("modals:toBalance")} <strong>≈ {formatCurrency(preview.baseCredit, brandCurrency)}</strong>
                 </span>
               )}
-              <span>
-                К оплате: <strong>{formatCurrency(preview.payTotal, activeCurrency)}</strong>
-                {preview.feePercent > 0 ? ` (вкл. +${preview.feePercent}%)` : ""}
+              <span>{tr("modals:toPay2")} <strong>{formatCurrency(preview.payTotal, activeCurrency)}</strong>
+                {preview.feePercent > 0 ? tr("modals:incl", { arg0: preview.feePercent }) : ""}
               </span>
             </div>
           )}
@@ -300,7 +300,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
         {/* Currency Switcher (only when provider supports multiple) */}
         {availableCurrencies.length > 1 && (
           <div className={styles.section}>
-            <span className={styles.label}>Валюта оплаты</span>
+            <span className={styles.label}>{tr("modals:paymentCurrency")}</span>
             <div className={styles.currencyPills}>
               {availableCurrencies.map((cur) => (
                 <button
@@ -321,7 +321,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
 
         {/* Payment Providers */}
         <div className={styles.section}>
-          <span className={styles.label}>Способ оплаты</span>
+          <span className={styles.label}>{tr("modals:paymentMethod")}</span>
           {isLoading ? (
             <div className={styles.loadingList}>
               <Skeleton height={54} rounded="md" />
@@ -330,7 +330,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
           ) : sortedProviders.length === 0 ? (
             <div className={styles.emptyProviders}>
               <Wallet size={18} />
-              <span>Платежные способы временно недоступны</span>
+              <span>{tr("modals:paymentMethodsAreTemporarilyUnavailable")}</span>
             </div>
           ) : (
             <div className={styles.providersList}>
@@ -353,10 +353,10 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
                     </div>
 
                     <div className={styles.providerInfo}>
-                      <span className={styles.providerName}>Другие способы</span>
+                      <span className={styles.providerName}>{tr("modals:otherMethods")}</span>
                       <span className={styles.providerCurrency}>
                         {othersExpanded
-                          ? "Свернуть список"
+                          ? tr("modals:collapseList")
                           : otherProviders
                               .map((p) => p.title || p.name || p.slug)
                               .slice(0, 3)
@@ -402,9 +402,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({ isOpen, onClose, onSucce
           className={styles.submitBtn}
           icon={<ArrowRight size={17} />}
           iconPosition="right"
-        >
-          Продолжить
-        </Button>
+        >{tr("modals:continue")}</Button>
       </form>
     </Modal>
   );

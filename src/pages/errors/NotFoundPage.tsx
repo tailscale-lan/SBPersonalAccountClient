@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBranding } from "@/hooks/use-branding";
@@ -7,6 +8,7 @@ import { ArrowLeft } from "lucide-react";
 import styles from "./NotFoundPage.module.scss";
 
 export const NotFoundPage: React.FC = () => {
+  const { t: tr } = useTranslation()
   const navigate = useNavigate();
   const { branding } = useBranding();
   const [imgError, setImgError] = useState(false);
@@ -21,7 +23,7 @@ export const NotFoundPage: React.FC = () => {
             <img
               key={mascotSrc}
               src={mascotSrc}
-              alt="Страница не найдена"
+              alt={tr("errors:pageNotFound")}
               className={styles.mascot}
               onError={() => setImgError(true)}
             />
@@ -34,19 +36,15 @@ export const NotFoundPage: React.FC = () => {
           </MaskText>
         </div>
 
-        <h1 className={styles.title}>Страница не найдена</h1>
-        <p className={styles.subtitle}>
-          Похоже, вы перешли по устаревшей ссылке или такой страницы не существует.
-        </p>
+        <h1 className={styles.title}>{tr("errors:pageNotFound")}</h1>
+        <p className={styles.subtitle}>{tr("errors:itLooksLikeYouFollowedAnOutdatedLink")}</p>
 
         <Button
           variant="gradient"
           size="lg"
           icon={<ArrowLeft size={17} />}
           onClick={() => navigate("/profile")}
-        >
-          Вернуться в профиль
-        </Button>
+        >{tr("errors:backToProfile")}</Button>
       </Reveal>
     </div>
   );
