@@ -21,12 +21,14 @@ import {
 import { ApiError } from "@/api/client";
 import type { UserProfile } from "@/api/types";
 import { useCopy } from "@/hooks/use-copy";
+import { useBranding } from "@/hooks/use-branding";
 import { formatDateTime } from "@/lib/format";
 import { parseUserAgent } from "@/utils/ua-parser";
 import { Button } from "@/components/ui/Button/Button";
 import { Badge } from "@/components/ui/Badge/Badge";
 import { Modal } from "@/components/ui/Modal/Modal";
 import { Input } from "@/components/ui/Input/Input";
+import { EmailField } from "@/components/auth/EmailField";
 import { OTPInput } from "@/components/ui/OTPInput/OTPInput";
 import { Skeleton } from "@/components/motion";
 import { QRCode } from "@unvislate/sbui-sdk/components/qr/QRCode";
@@ -67,6 +69,9 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
   const handledQueryActionRef = useRef<string | null>(null);
 
   // Nickname modal
+  const { branding } = useBranding();
+  // 邮箱注册模式下用户名只是系统内部标识，不展示给用户。
+  const emailMode = branding.email_required;
   const [nicknameOpen, setNicknameOpen] = useState(false);
   const [newNickname, setNewNickname] = useState("");
   const [savingNickname, setSavingNickname] = useState(false);
@@ -479,7 +484,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
         </div>
 
         <div className={styles.fieldsGrid}>
-          {/* Nickname */}
+          {!emailMode && (
           <div className={styles.fieldRow}>
             <div className={styles.fieldMeta}>
               <span className={styles.fieldLabel}>{tr("profile:yourNickname")}</span>
@@ -497,6 +502,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
               }}
             >{tr("profile:edit")}</Button>
           </div>
+          )}
 
           {/* Email */}
           <div className={styles.fieldRow}>
@@ -760,13 +766,11 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
           </div>
         )}
         <form onSubmit={handleSaveEmail} className={styles.modalForm}>
-          <Input
+          <EmailField
             label={tr("common:email")}
-            type="email"
             value={effectiveNewEmail}
-            onChange={(e) => setNewEmailDraft(e.target.value)}
-            leftIcon={<Mail size={16} />}
-            required
+            onChange={setNewEmailDraft}
+            domains={branding.email_domains}
             autoFocus
           />
           {emailNeedsPassword && (

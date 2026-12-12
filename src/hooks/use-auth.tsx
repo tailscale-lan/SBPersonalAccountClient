@@ -16,15 +16,19 @@ import {
 } from "@/api/client"
 import { resolveAssetUrl } from "@/config/env"
 import type { UserProfile } from "@/api/types"
+import { setVerifyPrompt } from "@/lib/user"
 
 interface AuthContextValue {
   user: UserProfile | null
   isLoading: boolean
   isAuthenticated: boolean
   login: (login: string, password: string, totp?: string) => Promise<UserProfile | null>
-  register: (login: string, email: string, password: string) => Promise<UserProfile | null>
-  requestGuestClaim: (email: string) => Promise<{ claim_token: string; ttl_seconds: number }>
-  claimGuestAccount: (claim_token: string, code: string, password: string) => Promise<UserProfile | null>
+  // login 为 null 时由后端按邮箱生成。
+  register: (
+    login: string | null,
+    email: string,
+    password: string,
+  ) => Promise<UserProfile | null>
   logout: () => Promise<void>
   refreshUser: () => Promise<UserProfile | null>
 }
@@ -53,6 +57,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<UserProfile | null>({
     queryKey: ["client-me"],
     queryFn: async () => {
+      // 登录 cookie 是 httpOnly，先问服务端有没有；都没有就是未登录，
+      // 不再请求 /user/me 和 /auth/refresh 收两个 401。接口不可用（旧版后端）时照原来的方式检查。
+      const session = await api
+        .get<{ access: boolean; refresh: boolean }>("/auth/session")
+        .catch(() => null)
+      if (session && !session.access && !session.refresh) {
+        wasAuthenticatedRef.current = false
+        return null
+      }
       try {
         const profile = await api.get<UserProfile>("/user/me", undefined, {
           _skipUnauthorizedEvent: !wasAuthenticatedRef.current,
@@ -96,8 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (
         hadSession &&
         !window.location.pathname.startsWith("/login") &&
-        !window.location.pathname.startsWith("/register") &&
-        !window.location.pathname.startsWith("/claim")
+        !window.location.pathname.startsWith("/register")
       ) {
         const from = encodeURIComponent(window.location.pathname + window.location.search)
         window.location.href = `/login?from=${from}`
@@ -132,29 +144,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api.post("/auth/login", { login, password, totp })
         return await refreshUser()
       },
-      async register(login: string, email: string, password: string) {
+      async register(login: string | null, email: string, password: string) {
         let ref_code: string | undefined
         try {
           ref_code = localStorage.getItem("sb_ref_code") || undefined
         } catch {
           ref_code = undefined
         }
-        await api.post("/auth/register", {
-          login,
+        const res = await api.post<{ verification_sent?: boolean | null }>("/auth/register", {
+          login: login ?? undefined,
           email,
           password,
           ref_code,
         })
-        return await refreshUser()
-      },
-      async requestGuestClaim(email: string) {
-        return await api.post<{ claim_token: string; ttl_seconds: number }>(
-          "/auth/claim-guest-account/request",
-          { email }
-        )
-      },
-      async claimGuestAccount(claim_token: string, code: string, password: string) {
-        await api.post("/auth/claim-guest-account/verify", { claim_token, code, password })
+        // 必须在 refreshUser 之前记下：拿到用户后 GuestRoute 会立刻跳到个人中心。
+        if (res?.verification_sent === true) setVerifyPrompt(true)
         return await refreshUser()
       },
       async logout() {

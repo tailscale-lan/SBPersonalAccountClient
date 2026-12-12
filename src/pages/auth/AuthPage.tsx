@@ -9,7 +9,6 @@ import { api, ApiError } from "@/api/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useBranding } from "@/hooks/use-branding";
 import {
-  requestGuestClaim,
   requestPasswordReset,
   confirmPasswordReset,
   confirmOAuth2fa,
@@ -35,9 +34,10 @@ import {
 } from "lucide-react";
 import styles from "./AuthPage.module.scss";
 import { LocaleSwitch } from "@/components/common/LocaleSwitch";
+import { EmailField } from "@/components/auth/EmailField";
 
 export interface AuthPageProps {
-  initialMode?: "login" | "register" | "claim" | "reset";
+  initialMode?: "login" | "register" | "reset";
 }
 
 interface OAuthProviderItem {
@@ -51,16 +51,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState<"login" | "register" | "claim" | "reset">(initialMode);
+  const [mode, setMode] = useState<"login" | "register" | "reset">(initialMode);
   const [loginValue, setLoginValue] = useState("");
   const [emailValue, setEmailValue] = useState("");
   const [passwordValue, setPasswordValue] = useState("");
-
-  // Claim guest flow states
-  const [claimEmail, setClaimEmail] = useState("");
-  const [claimToken, setClaimToken] = useState(() => searchParams.get("claim_token") || "");
-  const [claimCode, setClaimCode] = useState(() => searchParams.get("code") || "");
-  const [claimPassword, setClaimPassword] = useState("");
 
   // Password reset flow states
   const [resetEmail, setResetEmail] = useState("");
@@ -77,9 +71,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   const [submitting, setSubmitting] = useState(false);
   const [mascotFailed, setMascotFailed] = useState(false);
 
-  const { login, register, claimGuestAccount } = useAuth();
+  const { login, register } = useAuth();
   const { branding, isLoading: brandingLoading } = useBranding();
   const isRegistrationAllowed = branding.registration_enabled !== false;
+  // 邮箱注册模式：不展示登录名，用邮箱注册和登录。
+  const emailMode = branding.email_required;
 
   if (!isRegistrationAllowed && mode === "register") {
     setMode("login");
@@ -184,55 +180,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       return;
     }
 
-    if (mode === "claim") {
-      if (!claimToken) {
-        if (!claimEmail.trim()) {
-          toast.error(tr("auth:enterTheGuestAccountEmail"));
-          return;
-        }
-        try {
-          setSubmitting(true);
-          const res = await requestGuestClaim(claimEmail.trim());
-          setClaimToken(res.claim_token);
-          toast.info(tr("auth:aConfirmationCodeWasSentToYourEmail"));
-        } catch (err) {
-          const msg =
-            err instanceof ApiError
-              ? err.detail
-              : err instanceof Error
-                ? err.message
-                : tr("auth:activationRequestError");
-          toast.error(msg);
-        } finally {
-          setSubmitting(false);
-        }
-      } else {
-        if (!claimCode.trim() || !claimPassword) {
-          toast.error(tr("auth:enterTheCodeFromTheEmailAndA"));
-          return;
-        }
-        try {
-          setSubmitting(true);
-          await claimGuestAccount(claimToken.trim(), claimCode.trim(), claimPassword);
-          toast.success(tr("auth:accountActivatedAndLinked"));
-          navigate("/profile", { replace: true });
-        } catch (err) {
-          const msg =
-            err instanceof ApiError
-              ? err.detail
-              : err instanceof Error
-                ? err.message
-                : tr("auth:accountActivationError");
-          toast.error(msg);
-        } finally {
-          setSubmitting(false);
-        }
-      }
-      return;
-    }
-
-    if (!loginValue.trim()) {
-      toast.error(tr("auth:enterLogin"));
+    if (!loginValue.trim() && !(emailMode && mode === "register")) {
+      toast.error(emailMode ? tr("auth:enterYourEmail") : tr("auth:enterLogin"));
       return;
     }
     if (!passwordValue) {
@@ -243,7 +192,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       toast.error(tr("auth:newUserSignUpIsDisabled"));
       return;
     }
-    if (mode === "register" && !emailValue.trim()) {
+    if (mode === "register" && !emailValue.split("@")[0].trim()) {
       toast.error(tr("auth:enterAnEmailToSignUp"));
       return;
     }
@@ -267,7 +216,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
         toast.success(tr("auth:signedIn2"));
         navigate(returnUrl, { replace: true });
       } else {
-        await register(loginValue.trim(), emailValue.trim(), passwordValue);
+        await register(
+          emailMode ? null : loginValue.trim(),
+          emailValue.trim(),
+          passwordValue
+        );
         toast.success(tr("auth:signedUp"));
         navigate("/profile", { replace: true });
       }
@@ -294,7 +247,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             : tr("auth:signInError");
       const msg =
         (err instanceof ApiError && err.code === "AUTH_INVALID_CREDENTIALS") || rawMsg === "invalid login or password"
-          ? tr("errors:AUTH_INVALID_CREDENTIALS")
+          ? emailMode
+            ? tr("auth:invalidEmailOrPassword")
+            : tr("auth:wrongLoginOrPassword")
           : rawMsg;
       toast.error(msg);
     } finally {
@@ -357,29 +312,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           <div className={styles.formHeader}>
             <h1 className={styles.title}>
               <MaskText direction="up" duration={600}>
-                {mode === "claim"
-                  ? tr("auth:accessACTIVATION")
-                  : mode === "reset"
-                    ? tr("auth:passwordRESET")
-                    : tr("auth:welcome")}
+                {mode === "reset" ? tr("auth:passwordRESET") : tr("auth:welcome")}
               </MaskText>
             </h1>
             <p className={styles.subtitle}>
-              {mode === "claim"
-                ? !claimToken
-                  ? tr("auth:enterTheGuestAccountEmailToReceiveA")
-                  : tr("auth:enterTheConfirmationCodeFromTheEmailAnd2")
-                : mode === "reset"
-                  ? !resetSent
-                    ? tr("auth:enterYourEmailAddressToReceiveAPassword")
-                    : tr("auth:enterTheConfirmationCodeFromTheEmailAnd")
-                  : mode === "login"
-                    ? isOrderRedirect
-                      ? tr("auth:signInToViewTheServiceOrKey")
-                      : tr("auth:signInToManageServicesAndBalance")
-                    : isOrderRedirect
-                      ? tr("auth:signUpToAccessTheIssuedService")
-                      : tr("auth:createAnAccountToAccessYourPersonalAccount")}
+              {mode === "reset"
+                ? !resetSent
+                  ? tr("auth:enterYourEmailAddressToReceiveAPassword")
+                  : tr("auth:enterTheConfirmationCodeFromTheEmailAnd")
+                : mode === "login"
+                  ? isOrderRedirect
+                    ? tr("auth:signInToViewTheServiceOrKey")
+                    : tr("auth:signInToManageServicesAndBalance")
+                  : isOrderRedirect
+                    ? tr("auth:signUpToAccessTheIssuedService")
+                    : tr("auth:createAnAccountToAccessYourPersonalAccount")}
             </p>
           </div>
 
@@ -404,7 +351,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             </div>
           )}
 
-          {!oauth2faToken && mode !== "claim" && mode !== "reset" && tabItems.length > 1 && (
+          {!oauth2faToken && mode !== "reset" && tabItems.length > 1 && (
             <div className={styles.tabsWrap}>
               <CapsuleTabs
                 items={tabItems}
@@ -446,54 +393,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               </>
             ) : (
               <>
-            {/* ── Mode: Claim ── */}
-            {mode === "claim" && !claimToken && (
-              <Input
-                label={tr("auth:guestAccountEmail")}
-                type="email"
-                value={claimEmail}
-                onChange={(e) => setClaimEmail(e.target.value)}
-                placeholder={tr("auth:guestExampleCom")}
-                leftIcon={<Mail size={17} />}
-                autoComplete="email"
-                required
-              />
-            )}
-
-            {mode === "claim" && Boolean(claimToken) && (
-              <>
-                <Input
-                  label={tr("auth:confirmationCodeFromTheEmail2")}
-                  type="text"
-                  value={claimCode}
-                  onChange={(e) => setClaimCode(e.target.value)}
-                  placeholder={tr("profile:6DigitCode")}
-                  leftIcon={<KeyRound size={17} />}
-                  required
-                />
-                <Input
-                  label={tr("common:newPassword")}
-                  type={showPassword ? "text" : "password"}
-                  value={claimPassword}
-                  onChange={(e) => setClaimPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  leftIcon={<Lock size={17} />}
-                  autoComplete="new-password"
-                  required
-                  rightSlot={
-                    <button
-                      type="button"
-                      className={styles.eyeBtn}
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? tr("auth:hidePassword") : tr("auth:showPassword")}
-                    >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  }
-                />
-              </>
-            )}
-
             {/* ── Mode: Reset Password ── */}
             {mode === "reset" && !resetSent && (
               <Input
@@ -543,7 +442,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             )}
 
             {/* ── Mode: Login / Register ── */}
-            {mode !== "claim" && mode !== "reset" && (
+            {mode !== "reset" && (
               <>
                 {mode === "login" && requiresTotp ? (
                   <motion.div
@@ -572,16 +471,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                   </motion.div>
                 ) : (
                   <>
-                    <Input
-                      label={tr("auth:login")}
-                      type="text"
-                      value={loginValue}
-                      onChange={(e) => setLoginValue(e.target.value)}
-                      placeholder={tr("auth:yourLogin")}
-                      leftIcon={<User size={17} />}
-                      autoComplete="username"
-                      required
-                    />
+                    {!(emailMode && mode === "register") && (
+                      <Input
+                        label={emailMode ? tr("common:email") : tr("auth:login")}
+                        type={emailMode ? "email" : "text"}
+                        value={loginValue}
+                        onChange={(e) => setLoginValue(e.target.value)}
+                        placeholder={emailMode ? "name@example.com" : tr("auth:yourLogin")}
+                        leftIcon={emailMode ? <Mail size={17} /> : <User size={17} />}
+                        autoComplete="username"
+                        required
+                      />
+                    )}
 
                     <AnimatePresence initial={false}>
                       {mode === "register" && (
@@ -593,15 +494,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                           style={{ overflow: "hidden" }}
                         >
-                          <Input
+                          <EmailField
                             label={tr("common:email")}
-                            type="email"
                             value={emailValue}
-                            onChange={(e) => setEmailValue(e.target.value)}
-                            placeholder={tr("auth:nameExampleCom")}
-                            leftIcon={<Mail size={17} />}
-                            autoComplete="email"
-                            required
+                            onChange={setEmailValue}
+                            domains={branding.email_domains}
                           />
                         </motion.div>
                       )}
@@ -643,45 +540,27 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                   />
                   <span>{tr("auth:remember")}</span>
                 </label>
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <button
-                    type="button"
-                    className={styles.textLink}
-                    onClick={() => {
-                      setMode("reset");
-                      setResetSent(false);
-                    }}
-                  >{tr("auth:forgotPassword")}</button>
-                  <button
-                    type="button"
-                    className={styles.textLink}
-                    onClick={() => {
-                      setMode("claim");
-                      setClaimToken("");
-                    }}
-                  >{tr("auth:activation")}</button>
-                </div>
+                <button
+                  type="button"
+                  className={styles.textLink}
+                  onClick={() => {
+                    setMode("reset");
+                    setResetSent(false);
+                  }}
+                >{tr("auth:forgotPassword")}</button>
               </div>
             )}
 
-            {(mode === "claim" || mode === "reset") && (
+            {mode === "reset" && (
               <div className={styles.formExtra}>
                 <button
                   type="button"
                   className={styles.textLink}
                   onClick={() => {
                     setMode("login");
-                    setClaimToken("");
                     setResetSent(false);
                   }}
                 >{tr("auth:backToSignIn2")}</button>
-                {mode === "claim" && Boolean(claimToken) && (
-                  <button
-                    type="button"
-                    className={styles.textLink}
-                    onClick={() => setClaimToken("")}
-                  >{tr("auth:changeEmail")}</button>
-                )}
                 {mode === "reset" && resetSent && (
                   <button
                     type="button"
@@ -701,17 +580,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               icon={mode === "reset" ? <RotateCcw size={17} /> : <ArrowRight size={18} />}
               iconPosition="right"
             >
-              {mode === "claim"
-                ? !claimToken
-                  ? tr("auth:getActivationCode")
-                  : tr("auth:activateAccount")
-                : mode === "reset"
-                  ? !resetSent
-                    ? tr("auth:sendResetCode")
-                    : tr("auth:changePassword")
-                  : mode === "login"
-                    ? tr("auth:goToAccount")
-                    : tr("auth:createAccount")}
+              {mode === "reset"
+                ? !resetSent
+                  ? tr("auth:sendResetCode")
+                  : tr("auth:changePassword")
+                : mode === "login"
+                  ? tr("auth:goToAccount")
+                  : tr("auth:createAccount")}
             </Button>
               </>
             )}
