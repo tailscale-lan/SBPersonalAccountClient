@@ -205,7 +205,6 @@
   "yourNickname": "Ваш никнейм",
   "yourPromoCode": "Ваш промо-код",
   "youWillNeedTheseCodesIfYouLose": "Эти коды понадобятся при потере доступа к телефону",
-  "welcome2": "Добро пожаловать, @",
   "setPasswordOr2faFirst": "Сначала установите пароль или включите 2FA",
   "enterCurrentPassword": "Введите текущий пароль",
   "enter2faCode": "Введите 6-значный код 2FA",
@@ -217,5 +216,6 @@
   "confirmWithPassword": "Подтвердите смену текущим паролем",
   "confirmWith2fa": "Подтвердите смену кодом 2FA",
   "setPasswordOr2faInSecurity": "Сначала установите пароль или включите 2FA в разделе безопасности.",
-  "code2fa": "Код 2FA"
+  "code2fa": "Код 2FA",
+  "welcome": "Добро пожаловать, %{arg0}!"
 }

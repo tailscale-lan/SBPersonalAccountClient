@@ -5,6 +5,8 @@ import { uploadAvatar } from "@/api/endpoints/user";
 import { ApiError } from "@/api/client";
 import type { UserProfile } from "@/api/types";
 import { useCopy } from "@/hooks/use-copy";
+import { useBranding } from "@/hooks/use-branding";
+import { displayHandle, displayName } from "@/lib/user";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge/Badge";
 import { toast } from "sonner";
@@ -43,6 +45,8 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
   const [uploading, setUploading] = useState(false);
   const { copy, copiedKey } = useCopy();
 
+  const { branding } = useBranding();
+  const emailMode = branding.email_required;
   const balance = Number(user.balance ?? 0);
   const bonusBalance = Number(user.bonus_balance ?? 0);
   const referralBonusEarned = Number(user.referral_bonus_earned ?? 0);
@@ -115,10 +119,10 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
             title={tr("profile:clickOrDragAPhotoToChangeThe")}
           >
             {user.avatar_url ? (
-              <img src={user.avatar_url} alt={user.login} className={styles.avatarImg} />
+              <img src={user.avatar_url} alt={displayName(user, emailMode)} className={styles.avatarImg} />
             ) : (
               <span className={styles.avatarInitials}>
-                {user.login?.slice(0, 2).toUpperCase() || "U"}
+                {displayName(user, emailMode).slice(0, 2).toUpperCase() || "U"}
               </span>
             )}
             <span className={styles.avatarEditBadge} aria-hidden="true">
@@ -128,7 +132,7 @@ export const BentoStats: React.FC<BentoStatsProps> = ({
 
           <div className={styles.userMeta}>
             <div className={styles.loginRow}>
-              <span className={styles.loginText}>@{user.login}</span>
+              <span className={styles.loginText}>{displayHandle(user, emailMode)}</span>
               {user.role && user.role !== "user" && (
                 <Badge variant="accent" size="sm">
                   {ROLE_LABELS[user.role] ?? user.role}

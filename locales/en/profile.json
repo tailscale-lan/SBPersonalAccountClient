@@ -205,7 +205,6 @@
   "yourNickname": "Your nickname",
   "yourPromoCode": "Your promo code",
   "youWillNeedTheseCodesIfYouLose": "You will need these codes if you lose access to your phone",
-  "welcome2": "Welcome, @",
   "setPasswordOr2faFirst": "Set a password or enable 2FA first",
   "enterCurrentPassword": "Enter your current password",
   "enter2faCode": "Enter the 6-digit 2FA code",
@@ -217,5 +216,6 @@
   "confirmWithPassword": "Confirm with your current password",
   "confirmWith2fa": "Confirm with your 2FA code",
   "setPasswordOr2faInSecurity": "Set a password or enable 2FA in the security section first.",
-  "code2fa": "2FA code"
+  "code2fa": "2FA code",
+  "welcome": "Welcome, %{arg0}!"
 }

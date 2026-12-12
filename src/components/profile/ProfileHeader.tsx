@@ -57,7 +57,8 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         <div className={styles.titleBlock}>
           <span className={styles.eyebrow}>{tr("profile:account")}</span>
           <h1 className={styles.title}>
-            <MaskText direction="up" duration={600}>{tr("profile:welcome2")}{login}!
+            <MaskText direction="up" duration={600}>
+              {tr("profile:welcome", { arg0: login })}
             </MaskText>
           </h1>
         </div>
