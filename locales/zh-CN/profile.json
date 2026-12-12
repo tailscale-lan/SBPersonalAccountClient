@@ -205,7 +205,6 @@
   "yourNickname": "您的昵称",
   "yourPromoCode": "您的邀请码",
   "youWillNeedTheseCodesIfYouLose": "手机丢失时需要用到这些备用码",
-  "welcome2": "欢迎，@",
   "setPasswordOr2faFirst": "请先设置密码或开启两步验证",
   "enterCurrentPassword": "请输入当前密码",
   "enter2faCode": "请输入 6 位两步验证码",
@@ -336,5 +335,6 @@
   "orderPaymentHeading": "订单 · 付款 #%{arg0}",
   "untilDate": "至 %{arg0}",
   "actionDoneNamed": "操作“%{arg0}”已完成！",
-  "actionFailedNamed": "操作“%{arg0}”失败"
+  "actionFailedNamed": "操作“%{arg0}”失败",
+  "welcome": "欢迎，%{arg0}！"
 }

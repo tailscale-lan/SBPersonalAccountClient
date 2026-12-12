@@ -205,7 +205,6 @@
   "yourNickname": "Your nickname",
   "yourPromoCode": "Your promo code",
   "youWillNeedTheseCodesIfYouLose": "You will need these codes if you lose access to your phone",
-  "welcome2": "Welcome, @",
   "setPasswordOr2faFirst": "Set a password or enable 2FA first",
   "enterCurrentPassword": "Enter your current password",
   "enter2faCode": "Enter the 6-digit 2FA code",
@@ -336,5 +335,6 @@
   "orderPaymentHeading": "Order · Payment #%{arg0}",
   "untilDate": "until %{arg0}",
   "actionDoneNamed": "Action “%{arg0}” completed!",
-  "actionFailedNamed": "Could not run the action “%{arg0}”"
+  "actionFailedNamed": "Could not run the action “%{arg0}”",
+  "welcome": "Welcome, %{arg0}!"
 }

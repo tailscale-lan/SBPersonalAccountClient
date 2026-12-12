@@ -205,7 +205,6 @@
   "yourNickname": "Ваш никнейм",
   "yourPromoCode": "Ваш промо-код",
   "youWillNeedTheseCodesIfYouLose": "Эти коды понадобятся при потере доступа к телефону",
-  "welcome2": "Добро пожаловать, @",
   "setPasswordOr2faFirst": "Сначала установите пароль или включите 2FA",
   "enterCurrentPassword": "Введите текущий пароль",
   "enter2faCode": "Введите 6-значный код 2FA",
@@ -336,5 +335,6 @@
   "orderPaymentHeading": "Заказ · Платёж #%{arg0}",
   "untilDate": "до %{arg0}",
   "actionDoneNamed": "Действие «%{arg0}» выполнено!",
-  "actionFailedNamed": "Не удалось выполнить действие «%{arg0}»"
+  "actionFailedNamed": "Не удалось выполнить действие «%{arg0}»",
+  "welcome": "Добро пожаловать, %{arg0}!"
 }

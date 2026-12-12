@@ -24,5 +24,8 @@
   "noUnreadNotifications": "Нет непрочитанных уведомлений",
   "noNotificationsYet": "Уведомлений пока нет",
   "newEventsAppearHere": "Новые события по платежам и услугам появятся здесь.",
-  "weKeepRecentEvents": "Мы сохраним последние события по вашим заказам и платежам."
+  "weKeepRecentEvents": "Мы сохраним последние события по вашим заказам и платежам.",
+  "soYouCanRecoverYourPasswordIfNeeded": ", чтобы при необходимости восстановить пароль.",
+  "verifyYourEmail": "Подтвердите почту",
+  "poweredBy": "Работает на"
 }

@@ -14,6 +14,7 @@ export interface UserProfile {
   id: number
   login: string
   email: string | null
+  is_verified?: boolean
   role: string | null
   balance: number
   bonus_balance: number
@@ -22,7 +23,6 @@ export interface UserProfile {
   created_at: string
   totp_enabled: boolean
   has_pass?: boolean
-  is_verified?: boolean
   is_active: boolean
   ref_code?: string | null
   referred_by_login?: string | null
@@ -234,6 +234,7 @@ export interface UserReferral {
   login: string
   created_at: string
   avatar_url?: string | null
+  email_masked?: string | null
 }
 
 export interface CatalogService {
