@@ -36,6 +36,9 @@ export interface OrderCheckoutModalProps {
   onConfirm: (selectedMethod: string, paymentCurrency?: string) => Promise<void> | void;
   allowBonus?: boolean;
   fullBonusOnly?: boolean;
+  /** 插件的表单小组件（如人机验证），见 usePluginForm。 */
+  pluginSlot?: React.ReactNode;
+  pluginReady?: boolean;
 }
 
 export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
@@ -56,6 +59,8 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
   onConfirm,
   allowBonus = true,
   fullBonusOnly = false,
+  pluginSlot,
+  pluginReady = true,
 }) => {
   const { t: tr } = useTranslation()
   const { sorted: sortedProviders, featured: featuredProviders, others: otherProviders } = useMemo(
@@ -475,11 +480,13 @@ export const OrderCheckoutModal: React.FC<OrderCheckoutModalProps> = ({
               </span>
             </div>
 
+            {pluginSlot}
+
             <Button
               variant="gradient"
               size="lg"
               loading={isSubmitting}
-              disabled={isBalanceSelected && !canPayFromBalance}
+              disabled={(isBalanceSelected && !canPayFromBalance) || !pluginReady}
               onClick={() => onConfirm(activeMethod, effectivePaymentCurrency)}
               className={styles.confirmBtn}
             >

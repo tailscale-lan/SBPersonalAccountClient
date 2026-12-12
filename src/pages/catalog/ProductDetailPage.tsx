@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button/Button";
 import { Input } from "@/components/ui/Input/Input";
 import { MediaLightbox } from "@/components/media/MediaLightbox";
 import { OrderCheckoutModal } from "@/components/modals/OrderCheckoutModal";
+import { usePluginForm } from "@/plugins/form-widgets";
 import {
   SbuiOrderForm,
   getInitialOrderFormValues,
@@ -125,6 +126,7 @@ export const ProductDetailPage: React.FC = () => {
   const [checkingPromo, setCheckingPromo] = useState(false);
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const checkoutPluginForm = usePluginForm("checkout", { guest: false });
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [isPurchasing, setIsPurchasing] = useState(false);
 
@@ -406,6 +408,7 @@ export const ProductDetailPage: React.FC = () => {
       components: priceType === "configurable" ? effectiveComponents : undefined,
       form: Object.keys(formValues).length > 0 ? formValues : undefined,
       promocode: discountAmount > 0 ? promocode.trim().toUpperCase() : undefined,
+      plugin_fields: checkoutPluginForm.pluginFields,
     };
 
     try {
@@ -464,6 +467,7 @@ export const ProductDetailPage: React.FC = () => {
         }
       }
     } catch (err) {
+      checkoutPluginForm.afterSubmit(err);
       toast.error(getErrMsg(err, tr("catalog:orderPaymentError")));
     } finally {
       setIsPurchasing(false);
@@ -1059,6 +1063,8 @@ export const ProductDetailPage: React.FC = () => {
         onConfirm={executePurchase}
         allowBonus={service.allow_promotions !== false}
         fullBonusOnly={service.full_bonus_only === true}
+        pluginSlot={checkoutOpen ? checkoutPluginForm.node : null}
+        pluginReady={checkoutPluginForm.ready}
       />
 
       <MediaLightbox
