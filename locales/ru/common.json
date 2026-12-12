@@ -33,8 +33,6 @@
   "topUpBalance": "Пополнить баланс",
   "tryReloadingThePage": "Попробуйте обновить страницу.",
   "unknownOS": "Неизвестная ОС",
-  "invalidPaymentLink": "Некорректная ссылка на оплату",
-  "openingThePaymentPage": "Переход на страницу оплаты...",
   "linkExpiredOrNotFound": "Ссылка устарела или не найдена",
   "failedToOpenLinkRefresh": "Не удалось открыть ссылку. Попробуйте обновить страницу.",
   "openingPage": "Открываем страницу...",
@@ -46,5 +44,12 @@
   "description": "Описание",
   "sum": "Сумма",
   "status": "Статус",
-  "navigation": "Навигация"
+  "navigation": "Навигация",
+  "amountForThisPaymentMethodTo": "Сумма для этого способа оплаты: от %{arg0} до %{arg1}",
+  "invoice": "%{arg0} · Счёт #%{arg1}",
+  "invoiceCancelled": "Счёт отменён",
+  "maximumAmountForThisPaymentMethod": "Максимальная сумма для этого способа оплаты: %{arg0}",
+  "minimumAmountForThisPaymentMethod": "Минимальная сумма для этого способа оплаты: %{arg0}",
+  "refundInProgress": "Идёт возврат",
+  "invalidPaymentLink": "Некорректная ссылка на оплату"
 }

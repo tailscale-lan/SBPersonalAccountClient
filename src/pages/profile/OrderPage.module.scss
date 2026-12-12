@@ -135,6 +135,8 @@
   font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
+  border: none;
+  cursor: pointer;
   box-shadow: 0 10px 28px -10px var(--color-accent-glow);
   transition: background $transition-fast, transform $transition-fast;
 

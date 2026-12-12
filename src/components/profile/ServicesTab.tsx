@@ -372,7 +372,7 @@ export const ServicesTab: React.FC = () => {
 
   const qc = useQueryClient();
   const { user, refreshUser } = useAuth();
-  const { openTopUp, eventsConnected } = useClientLayout();
+  const { openTopUp, showPayment, eventsConnected } = useClientLayout();
   const { data: twofaStatus } = useQuery({
     queryKey: ["user-2fa-status"],
     queryFn: get2faStatus,
@@ -485,12 +485,8 @@ export const ServicesTab: React.FC = () => {
         renewIdemRef.current = null;
         setRenewSubmittingText(tr("profile:preparingPaymentLink"));
         const ready = await waitForPaymentUrl(payment.id, payment);
-        const redirectUrl = ready.payment_url || ready.pay_url;
         setRenewModalSvc(null);
-        if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
-          toast.success(tr("common:openingThePaymentPage"));
-          window.location.href = redirectUrl;
-        } else {
+        if (!showPayment(ready, tr("profile:renewal", { arg0: resolveServiceTitle(svc) }))) {
           toast.error(tr("common:invalidPaymentLink"));
         }
       }

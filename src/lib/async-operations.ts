@@ -78,7 +78,7 @@ export async function waitForPaymentUrl(
     }
 
     if (payment) {
-      if (payment.payment_url) {
+      if (payment.payment_url || payment.payment_qr) {
         return payment
       }
       if (payment.status === "failed" || payment.status === "cancelled") {

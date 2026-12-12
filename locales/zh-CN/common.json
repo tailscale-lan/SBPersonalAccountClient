@@ -33,8 +33,6 @@
   "topUpBalance": "充值",
   "tryReloadingThePage": "请尝试刷新页面。",
   "unknownOS": "未知系统",
-  "invalidPaymentLink": "支付链接无效",
-  "openingThePaymentPage": "正在跳转到支付页面...",
   "linkExpiredOrNotFound": "链接已失效或不存在",
   "failedToOpenLinkRefresh": "无法打开链接，请刷新页面重试。",
   "openingPage": "正在打开页面...",
@@ -46,5 +44,12 @@
   "description": "描述",
   "sum": "金额",
   "status": "状态",
-  "navigation": "导航"
+  "navigation": "导航",
+  "amountForThisPaymentMethodTo": "该支付方式的单笔金额：%{arg0} 至 %{arg1}",
+  "invoice": "%{arg0} · 账单 #%{arg1}",
+  "invoiceCancelled": "订单已取消",
+  "maximumAmountForThisPaymentMethod": "该支付方式的最高金额：%{arg0}",
+  "minimumAmountForThisPaymentMethod": "该支付方式的最低金额：%{arg0}",
+  "refundInProgress": "退款中",
+  "invalidPaymentLink": "支付链接无效"
 }

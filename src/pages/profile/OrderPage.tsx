@@ -118,7 +118,7 @@ export const OrderPage: React.FC = () => {
   const paymentId = /^\d+$/.test(rawId) ? Number(rawId) : null;
   const alias = useIdemAlias("order", hasIdParam);
   const { refreshUser } = useAuth();
-  const { eventsConnected } = useClientLayout();
+  const { eventsConnected, showPayment } = useClientLayout();
   const { copy, copiedKey } = useCopy();
   const paidRef = useRef<number | null>(null);
 
@@ -306,7 +306,7 @@ export const OrderPage: React.FC = () => {
     );
   }
 
-  const payHref = payment.payment_url || payment.pay_url || null;
+  const payable = Boolean(payment.payment_qr || payment.payment_url || payment.pay_url);
   const converted = isConvertedPayment(payment);
   const targetLabel =
     PAYMENT_TARGET_LABEL[payment.target] || payment.target || tr("profile:invoiceNumber", { arg0: payment.id });
@@ -329,7 +329,7 @@ export const OrderPage: React.FC = () => {
   let heroHint: React.ReactNode = null;
 
   if (payment.status === "pending") {
-    if (!payHref) {
+    if (!payable) {
       heroLabel = tr("profile:creatingPaymentShort");
       heroVariant = "warning";
       heroHint = (
@@ -485,16 +485,17 @@ export const OrderPage: React.FC = () => {
               )}
             </div>
 
-            {payHref && payment.status === "pending" && (
-              <a
-                href={payHref}
+            {payable && payment.status === "pending" && (
+              <button
+                type="button"
                 className={styles.payBtn}
                 data-testid="order-pay-link"
+                onClick={() => showPayment(payment, pageTitle)}
               >
                 <CreditCard size={16} />
                 <span>{tr("profile:goToPayment")}</span>
                 <ExternalLink size={14} />
-              </a>
+              </button>
             )}
           </div>
 
