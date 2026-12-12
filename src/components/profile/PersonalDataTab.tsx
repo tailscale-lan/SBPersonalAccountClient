@@ -192,7 +192,7 @@ export const PersonalDataTab: React.FC<PersonalDataTabProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `saviorbill-data-${user.id}.json`;
+      a.download = `account-data-${user.id}.json`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success(tr("profile:personalDataArchiveCreated"));

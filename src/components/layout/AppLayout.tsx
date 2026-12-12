@@ -29,8 +29,11 @@ export const AppLayout: React.FC = () => {
   const [promoOpen, setPromoOpen] = useState(false)
   const qc = useQueryClient()
   const { refreshUser } = useAuth()
-  const { branding } = useBranding()
+  const { branding, isLoading: brandingLoading } = useBranding()
   const location = useLocation()
+  // 页脚的 SaviorBill 链接和版本号等后台设置加载完再显示，避免刷新时先出现再消失。
+  const version = branding.show_version && (import.meta.env.VITE_APP_VERSION || branding.version)
+  const showCredit = !brandingLoading && (branding.powered_by || Boolean(version))
   useSmoothScroll()
 
   const handleRefresh = () => {
@@ -68,25 +71,26 @@ export const AppLayout: React.FC = () => {
           <div className={styles.footerCard}>
             <div className={styles.footerBrand}>
               <span className={styles.footerDot} aria-hidden="true" />
-              <div className={styles.copyright}>
-                © {new Date().getFullYear()} {branding.name}{tr("layout:allRightsReserved")}</div>
-              <span className={styles.footerSep} aria-hidden="true">·</span>
-              <span className={styles.poweredBy}>{tr("layout:poweredBy")}{" "}
-                <a
-                  href="https://saviorbill.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.poweredLink}
-                >{tr("layout:saviorbill")}</a>
-                {(import.meta.env.VITE_APP_VERSION || branding.version) && (
-                  <>
-                    {" "}
-                    <span className={styles.versionTag}>
-                      {import.meta.env.VITE_APP_VERSION || branding.version}
-                    </span>
-                  </>
-                )}
-              </span>
+              {branding.name && (
+                <div className={styles.copyright}>
+                  © {new Date().getFullYear()} {branding.name}{tr("layout:allRightsReserved")}</div>
+              )}
+              {showCredit && (
+                <>
+                  <span className={styles.footerSep} aria-hidden="true">·</span>
+                  <span className={styles.poweredBy}>
+                    {branding.powered_by && (
+                      <a
+                        href="https://saviorbill.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.poweredLink}
+                      >{tr("layout:poweredBySaviorBill")}</a>
+                    )}
+                    {version && <span className={styles.versionTag}>{version}</span>}
+                  </span>
+                </>
+              )}
             </div>
             <div className={styles.footerLinks}>
               {branding.telegram_channel && (

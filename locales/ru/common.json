@@ -29,7 +29,6 @@
   "topUpBalance": "Пополнить баланс",
   "tryReloadingThePage": "Попробуйте обновить страницу.",
   "unknownOS": "Неизвестная ОС",
-  "account": "%{arg0} — Личный кабинет",
   "invalidPaymentLink": "Некорректная ссылка на оплату",
   "openingThePaymentPage": "Переход на страницу оплаты..."
 }

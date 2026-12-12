@@ -29,7 +29,6 @@
   "topUpBalance": "充值",
   "tryReloadingThePage": "请尝试刷新页面。",
   "unknownOS": "未知系统",
-  "account": "%{arg0} — 个人中心",
   "invalidPaymentLink": "支付链接无效",
   "openingThePaymentPage": "正在跳转到支付页面..."
 }

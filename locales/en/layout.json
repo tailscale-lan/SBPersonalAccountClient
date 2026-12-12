@@ -8,13 +8,12 @@
   "interfaceLanguage": "Interface language",
   "mainNavigation": "Main navigation",
   "openMenu": "Open menu",
+  "poweredBySaviorBill": "Powered by SaviorBill",
   "profile": "Profile",
   "profileMenu": "Profile menu",
   "signIn": "Sign in",
   "signIn2": "Sign in",
   "signOut": "Sign out",
   "support": "Support",
-  "telegramChannel": "Telegram channel",
-  "poweredBy": "Powered by",
-  "saviorbill": "SaviorBill"
+  "telegramChannel": "Telegram channel"
 }

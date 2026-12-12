@@ -78,7 +78,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   const [mascotFailed, setMascotFailed] = useState(false);
 
   const { login, register, claimGuestAccount } = useAuth();
-  const { branding } = useBranding();
+  const { branding, isLoading: brandingLoading } = useBranding();
   const isRegistrationAllowed = branding.registration_enabled !== false;
 
   if (!isRegistrationAllowed && mode === "register") {
@@ -326,19 +326,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           </div>
 
           <div className={styles.mascotWrapper}>
-            {!mascotFailed ? (
+            {brandingLoading ? null : branding.mascot_url && !mascotFailed ? (
               <img
-                key={branding.mascot_url || "default-mascot"}
-                src={branding.mascot_url || "/unvi/mascot/HelloMascotUNVI.webp"}
+                key={branding.mascot_url}
+                src={branding.mascot_url}
                 alt={branding.name}
                 className={styles.mascotImage}
                 onError={() => setMascotFailed(true)}
               />
-            ) : (
+            ) : branding.logo_url ? (
               <div className={styles.mascotFallback}>
                 <Logo src={branding.logo_url} size={84} />
               </div>
-            )}
+            ) : null}
           </div>
 
           <div className={styles.posterFooter}>

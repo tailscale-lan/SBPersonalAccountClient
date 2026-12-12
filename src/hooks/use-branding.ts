@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next"
 import { useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { setTimeZone } from "@/i18n"
@@ -26,22 +25,42 @@ export interface StoreBranding {
   version?: string
   registration_enabled?: boolean
   support_link?: string
+  // 后台“社区链接与客服”里的两个开关：页脚的 SaviorBill 链接、版本号。
+  powered_by: boolean
+  show_version: boolean
   telegram_channel?: string
   telegram_chat?: string
   discord_link?: string
+  topup_presets: number[]
+  topup_default: number
 }
 
+// 后台品牌信息加载前不显示任何默认名称和 Logo，避免刷新时先露出程序本身的名字。
 export const DEFAULT_BRANDING: StoreBranding = {
-  name: SITE_TITLE_OVERRIDE || "SaviorBill Client",
-  logo_url: resolveAssetUrl(LOGO_URL_OVERRIDE) || "/unvi/logo_1x1_128.webp",
-  favicon_url: resolveAssetUrl(FAVICON_URL_OVERRIDE) || "/favicon.svg",
-  mascot_url: "/unvi/mascot/HelloMascotUNVI.webp",
-  mascot_not_found_url: "/unvi/mascot/NotFoundMascotUNVI.webp",
+  name: SITE_TITLE_OVERRIDE || "",
+  logo_url: resolveAssetUrl(LOGO_URL_OVERRIDE) || null,
+  favicon_url: resolveAssetUrl(FAVICON_URL_OVERRIDE) || null,
+  mascot_url: null,
+  mascot_not_found_url: null,
   catalog_banner_url: null,
   login_notice: null,
-  currency: "RUB",
+  currency: "CNY",
   registration_enabled: true,
-  support_link: "https://t.me/support",
+  powered_by: false,
+  show_version: false,
+  topup_presets: [10, 20, 50, 100, 200, 500],
+  topup_default: 100,
+}
+
+// 后台“个人中心”设置里的充值快捷金额（逗号分隔）；没填或都无效时用默认值。
+function parseAmounts(raw: unknown): number[] {
+  if (typeof raw !== "string" && typeof raw !== "number") return []
+  const out: number[] = []
+  for (const part of String(raw).split(/[,，\s]+/)) {
+    const n = Number(part)
+    if (Number.isFinite(n) && n > 0 && !out.includes(n)) out.push(n)
+  }
+  return out
 }
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -80,7 +99,6 @@ interface BrandingApiResponse {
 }
 
 export function useBranding() {
-  const { t: tr } = useTranslation()
   const { data, isLoading } = useQuery<StoreBranding>({
     queryKey: ["store-branding"],
     queryFn: async () => {
@@ -113,9 +131,14 @@ export function useBranding() {
             res.registration_enabled !== undefined
               ? res.registration_enabled
               : DEFAULT_BRANDING.registration_enabled,
+          // 客服链接没填就不显示。
           support_link:
-            (typeof s.support_link === "string" && s.support_link.trim()) ||
-            DEFAULT_BRANDING.support_link,
+            typeof s.support_link === "string" && s.support_link.trim()
+              ? s.support_link.trim()
+              : undefined,
+          // 只有明确关闭时才隐藏。
+          powered_by: s.powered_by === true || s.powered_by === "true",
+          show_version: s.show_version === true || s.show_version === "true",
           telegram_channel:
             typeof s.telegram_channel === "string" && s.telegram_channel.trim()
               ? s.telegram_channel.trim()
@@ -128,6 +151,10 @@ export function useBranding() {
             typeof s.discord_link === "string" && s.discord_link.trim()
               ? s.discord_link.trim()
               : undefined,
+          topup_presets: parseAmounts(s.topup_presets).length
+            ? parseAmounts(s.topup_presets)
+            : DEFAULT_BRANDING.topup_presets,
+          topup_default: parseAmounts(s.topup_default)[0] ?? DEFAULT_BRANDING.topup_default,
         }
       } catch {
         return DEFAULT_BRANDING
@@ -146,7 +173,8 @@ export function useBranding() {
     if (SITE_TITLE_OVERRIDE) {
       document.title = SITE_TITLE_OVERRIDE
     } else if (branding.name) {
-      document.title = tr("common:account", { arg0: branding.name })
+      // 与容器启动时写进 index.html 的标题一致，加载完成后标题不再变化。
+      document.title = branding.name
     }
 
     if (branding.favicon_url) {
@@ -192,7 +220,7 @@ export function useBranding() {
         root.style.setProperty("--color-card-hover", hexToRgba(theme.surface, 0.96))
       }
     }
-  }, [tr, branding])
+  }, [branding])
 
   return {
     branding,
