@@ -1,0 +1,246 @@
+@use "@/styles/variables" as *;
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.method {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+  // 用支付应用的品牌色标出付款方式，扫码前一眼认出该开哪个应用。
+  --method-tone: var(--color-accent);
+  border-color: color-mix(in srgb, var(--method-tone) 45%, transparent);
+  background: color-mix(in srgb, var(--method-tone) 12%, transparent);
+
+  img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+  }
+
+  &.alipay {
+    --method-tone: #1677ff;
+  }
+
+  &.wxpay {
+    --method-tone: #07c160;
+  }
+
+  &.qqpay {
+    --method-tone: #12b7f5;
+  }
+
+  &.bank {
+    --method-tone: #e60012;
+  }
+}
+
+.methodDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--method-tone);
+}
+
+.amount {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+// SDK 的 QRCode 自带白底圆角托盘，这里不再套一层白框。
+.qr {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.qrImage {
+  display: block;
+  width: 248px;
+  height: 248px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  object-fit: contain;
+}
+
+.qrExpired {
+  > :not(.qrOverlay) {
+    opacity: 0.18;
+    filter: grayscale(1) blur(1px);
+  }
+}
+
+.qrOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.note {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.mobileActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+
+  > button {
+    width: 100%;
+  }
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.timer {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.notice {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+
+  > svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  b {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  &.warn {
+    border-color: rgba($color-warning, 0.3);
+    background: rgba($color-warning, 0.08);
+
+    > svg {
+      color: $color-warning;
+    }
+  }
+
+  &.danger {
+    border-color: rgba($color-danger, 0.3);
+    background: rgba($color-danger, 0.08);
+
+    > svg {
+      color: $color-danger;
+    }
+  }
+}
+
+.success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.successIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: $color-success;
+  color: #ffffff;
+  animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+
+  svg {
+    stroke-dasharray: 30;
+    stroke-dashoffset: 30;
+    animation: draw 0.35s 0.2s ease-out forwards;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+
+  &:empty {
+    display: none;
+  }
+
+  > * {
+    width: 100%;
+  }
+}

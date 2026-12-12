@@ -1,6 +1,7 @@
 {
   "000000OrABackupCode": "000000 или резервный код",
   "2faCodeOrBackupCode": "Код 2FA или резервный код",
+  "amountForThisPaymentMethodTo": "Сумма для этого способа оплаты: от %{arg0} до %{arg1}",
   "anUnexpectedInterfaceErrorOccurred": "Произошла непредвиденная ошибка интерфейса",
   "avatarNotFoundAfterUpload": "Аватар не найден после загрузки",
   "avatarProcessingError": "Ошибка обработки аватара",
@@ -20,10 +21,15 @@
   "failedToCopy": "Не удалось скопировать",
   "failedToSendTheCode": "Не удалось отправить код",
   "friendsInvited": "Приглашено друзей",
+  "invoice": "%{arg0} · Счёт #%{arg1}",
+  "invoiceCancelled": "Счёт отменён",
+  "maximumAmountForThisPaymentMethod": "Максимальная сумма для этого способа оплаты: %{arg0}",
+  "minimumAmountForThisPaymentMethod": "Минимальная сумма для этого способа оплаты: %{arg0}",
   "myProfile": "Мой профиль",
   "newPassword": "Новый пароль",
   "pay": "Оплатить %{arg0}",
   "promoCode": "Промокод",
+  "refundInProgress": "Идёт возврат",
   "reloadPage": "Обновить страницу",
   "resetSubscription": "Сбросить подписку",
   "scanTheQRCodeInYourAppHiddify": "Отсканируйте QR-код в приложении (Hiddify, v2rayNG, Shadowrocket и т. п.) или скопируйте ссылку и добавьте подписку вручную",
@@ -32,7 +38,5 @@
   "topUp": "Пополнить",
   "topUpBalance": "Пополнить баланс",
   "tryReloadingThePage": "Попробуйте обновить страницу.",
-  "unknownOS": "Неизвестная ОС",
-  "invalidPaymentLink": "Некорректная ссылка на оплату",
-  "openingThePaymentPage": "Переход на страницу оплаты..."
+  "unknownOS": "Неизвестная ОС"
 }

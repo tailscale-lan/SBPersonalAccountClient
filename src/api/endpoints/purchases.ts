@@ -1,6 +1,7 @@
 import { api } from "@/api/client"
 import { resolveAssetUrl } from "@/config/env"
-import type { PaymentProvider } from "@/api/types"
+import type { PaymentInvoice, PaymentProvider } from "@/api/types"
+import { payDevice } from "@/lib/device"
 
 export interface CreateInvoiceBody {
   amount?: number
@@ -27,7 +28,13 @@ export const getProviders = async (): Promise<PaymentProvider[]> => {
 }
 
 export const createInvoice = (body: CreateInvoiceBody) =>
-  api.post<{ payment_url?: string | null; pay_url?: string | null; status?: string }>(
-    "/user/purchases/create",
-    body
-  )
+  api.post<PaymentInvoice>("/user/purchases/create", { ...body, device: payDevice() })
+
+export const getInvoice = (id: number) => api.get<PaymentInvoice>(`/user/purchases/${id}`)
+
+// 让后端去网关查单（不等回调）；同一账单 10 秒内只真正查一次。
+export const checkInvoice = (id: number) =>
+  api.post<PaymentInvoice>(`/user/purchases/${id}/check`)
+
+export const cancelInvoice = (id: number) =>
+  api.post<PaymentInvoice>(`/user/purchases/${id}/cancel`)

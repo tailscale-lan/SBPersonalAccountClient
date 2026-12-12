@@ -109,6 +109,8 @@ export interface PaymentInvoice {
   paid_at?: string | null
   payment_url?: string | null
   pay_url?: string | null
+  // 网关给的是二维码时，这里是二维码内容（链接、weixin:// 或 data:image/ 图片）。
+  payment_qr?: string | null
   description?: string | null
 }
 
@@ -127,8 +129,9 @@ export interface PaymentProvider {
   add_fee_to_amount?: boolean
   fx_rates?: Record<string, number>
   fx_markup_percent?: number
-  min_amount?: number
-  max_amount?: number
+  // 单笔金额上下限（基础货币，不含手续费）；后端以字符串返回，null 表示不限。
+  min_amount?: number | string | null
+  max_amount?: number | string | null
 }
 
 export interface AuthSession {
