@@ -8,8 +8,6 @@ interface LogoProps {
   size?: number;
 }
 
-const DEFAULT_LOGO = "/unvi/logo_1x1_128.webp";
-
 export const Logo: React.FC<LogoProps> = ({
   src,
   alt = "Logo",
@@ -18,7 +16,8 @@ export const Logo: React.FC<LogoProps> = ({
   size = 32,
 }) => {
   const [hasError, setHasError] = useState(false);
-  const effectiveSrc = !hasError && src ? src : DEFAULT_LOGO;
+  // 没有设置 Logo 或加载失败时不显示，不用程序自带的默认 Logo 顶替。
+  if (!src || hasError) return null;
 
   return (
     <div
@@ -35,7 +34,7 @@ export const Logo: React.FC<LogoProps> = ({
       }}
     >
       <img
-        src={effectiveSrc}
+        src={src}
         alt={alt}
         onError={() => setHasError(true)}
         style={{
