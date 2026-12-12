@@ -1,3 +1,4 @@
+import type { NodeTranslations } from "@unvislate/sbui-sdk/components/locale"
 // ==========================================
 // API DATA TYPES & INTERFACES
 // ==========================================
@@ -11,6 +12,7 @@ export interface PageResponse<T> {
 }
 
 export interface UserProfile {
+  locale?: string | null
   id: number
   login: string
   email: string | null
@@ -32,6 +34,7 @@ export interface UserProfile {
 export type ServiceStatus = "active" | "expired" | "suspended" | "pending" | "provisioning" | "frozen" | "stopped"
 
 export interface CustomServiceAction {
+  i18n?: NodeTranslations
   key: string
   label: string
   variant?: "default" | "primary" | "danger"
@@ -164,6 +167,7 @@ export interface StoreBranding {
 }
 
 export interface CatalogCategory {
+  translations?: Record<string, { name?: string; description?: string }>
   id: number
   name: string
   slug: string
@@ -198,6 +202,7 @@ export interface UserReferral {
 }
 
 export interface CatalogService {
+  translations?: Record<string, { name?: string; description?: string }>
   id: number
   slug?: string
   name: string
