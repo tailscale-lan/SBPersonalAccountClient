@@ -2,17 +2,24 @@ import { translate } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
+import { ApiError } from "@/api/client";
+import { cancelInvoice } from "@/api/endpoints/purchases";
 import { getInvoices } from "@/api/endpoints/user";
 import type { PaymentInvoice } from "@/api/types";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useInfiniteSentinel } from "@/hooks/use-infinite-sentinel";
+import { useClientLayout } from "@/components/layout/AppLayout";
+import { paymentTitle } from "@/components/modals/PaymentModal";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge/Badge";
+import { Button } from "@/components/ui/Button/Button";
+import { Modal } from "@/components/ui/Modal/Modal";
 import { Pagination } from "@/components/ui/Pagination/Pagination";
 import { Skeleton } from "@/components/motion";
-import { ShoppingBag, ExternalLink, Loader2 } from "lucide-react";
+import { ShoppingBag, ExternalLink, Info, Loader2 } from "lucide-react";
 import styles from "./PurchasesTab.module.scss";
 
 export interface PurchasesTabProps {
@@ -45,11 +52,16 @@ const STATUS_META: Record<
   succeeded: { get label() { return translate("profile:paid") }, variant: "success" },
   pending: { get label() { return translate("profile:awaitingPayment") }, variant: "warning" },
   wait: { get label() { return translate("profile:processing") }, variant: "warning" },
+  review: { get label() { return translate("profile:underReview") }, variant: "warning" },
+  refunding: { get label() { return translate("common:refundInProgress") }, variant: "muted" },
   refunded: { get label() { return translate("profile:refund") }, variant: "muted" },
   failed: { get label() { return translate("profile:error") }, variant: "danger" },
   cancelled: { get label() { return translate("profile:cancelled") }, variant: "muted" },
   expired: { get label() { return translate("profile:expired") }, variant: "muted" },
 };
+
+// 这几种状态需要向用户解释接下来会怎样。
+const DETAIL_STATUSES = new Set(["wait", "review", "failed", "refunding"]);
 
 function parsePositivePage(raw: string | null): number {
   const n = Number.parseInt(raw || "1", 10);
@@ -67,19 +79,41 @@ function isConvertedPayment(p: PaymentInvoice): boolean {
 export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) => {
   const { t: tr } = useTranslation()
   const isMobile = useIsMobile();
+  const { showPayment } = useClientLayout();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parsePositivePage(searchParams.get("page"));
   const [pageDirection, setPageDirection] = useState(1);
+  // 用户取消的订单默认不显示。
+  const [showCancelled, setShowCancelled] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<PaymentInvoice | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const qc = useQueryClient();
+
+  const confirmCancel = async () => {
+    if (!cancelTarget) return;
+    try {
+      setCancelling(true);
+      await cancelInvoice(cancelTarget.id);
+      toast.success(tr("common:invoiceCancelled"));
+      setCancelTarget(null);
+      await qc.invalidateQueries({ queryKey: ["user-purchases"] });
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.detail : tr("profile:couldNotCancelTheInvoice"));
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   // Mobile: paginated query
   const mobileQuery = useQuery({
-    queryKey: ["user-purchases", "mobile-page", page],
+    queryKey: ["user-purchases", "mobile-page", page, showCancelled],
     enabled: isMobile,
     queryFn: async () => {
       try {
         return await getInvoices({
           limit: PAGE_SIZE,
           offset: (page - 1) * PAGE_SIZE,
+          hide_cancelled: !showCancelled,
         });
       } catch {
         return { items: [], total: 0, limit: PAGE_SIZE, offset: 0, has_more: false };
@@ -90,7 +124,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
 
   // Desktop: dynamic batch infinite scroll
   const infiniteQuery = useInfiniteQuery({
-    queryKey: ["user-purchases", "infinite"],
+    queryKey: ["user-purchases", "infinite", showCancelled],
     enabled: !isMobile,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
@@ -98,6 +132,7 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
         return await getInvoices({
           limit: PAGE_SIZE,
           offset: pageParam,
+          hide_cancelled: !showCancelled,
         });
       } catch {
         return { items: [], total: 0, limit: PAGE_SIZE, offset: pageParam, has_more: false };
@@ -164,14 +199,8 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
       label: p.status,
       variant: "muted" as const,
     };
-    const targetLabel =
-      p.description ||
-      (p.target === "balance"
-        ? tr("modals:balanceTopUp")
-        : p.user_svc_id
-          ? tr("modals:paymentForOrder", { arg0: p.user_svc_id })
-          : tr("modals:bill", { arg0: p.id }));
-    const payHref = p.payment_url || p.pay_url;
+    const targetLabel = paymentTitle(p);
+    const payable = Boolean(p.payment_qr || p.payment_url || p.pay_url);
     const cur = p.currency || defaultCurrency;
     const converted = isConvertedPayment(p);
 
@@ -205,17 +234,33 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
             <Badge variant={meta.variant} size="sm" dot={meta.variant === "success"}>
               {meta.label}
             </Badge>
-            {p.status === "pending" && payHref && (
-              <a
-                href={payHref}
-                target="_blank"
-                rel="noopener noreferrer"
+            {p.status === "pending" && (
+              <button
+                type="button"
+                className={styles.cancelLink}
+                onClick={() => setCancelTarget(p)}
+              >{tr("profile:cancel")}</button>
+            )}
+            {p.status === "pending" && payable && (
+              <button
+                type="button"
                 className={styles.payLink}
                 title={tr("profile:goToPayment")}
+                onClick={() => showPayment(p, targetLabel)}
               >
                 <span>{tr("profile:pay")}</span>
                 <ExternalLink size={12} />
-              </a>
+              </button>
+            )}
+            {DETAIL_STATUSES.has(p.status) && (
+              <button
+                type="button"
+                className={styles.payLink}
+                onClick={() => showPayment(p, targetLabel)}
+              >
+                <span>{tr("profile:details")}</span>
+                <Info size={12} />
+              </button>
             )}
           </div>
         </div>
@@ -225,9 +270,22 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
 
   return (
     <section className={styles.sectionCard}>
-      <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>{tr("profile:purchaseHISTORY")}</h2>
-        <p className={styles.sectionSubtitle}>{tr("profile:allYourBalanceTopUpsAndDirectOrder")}</p>
+      <div className={styles.sectionHeadRow}>
+        <div className={styles.sectionHead}>
+          <h2 className={styles.sectionTitle}>{tr("profile:purchaseHISTORY")}</h2>
+          <p className={styles.sectionSubtitle}>{tr("profile:allYourBalanceTopUpsAndDirectOrder")}</p>
+        </div>
+        <button
+          type="button"
+          className={styles.filterToggle}
+          aria-pressed={showCancelled}
+          onClick={() => {
+            setShowCancelled((v) => !v);
+            if (page !== 1) handlePageChange(1);
+          }}
+        >
+          {showCancelled ? tr("profile:hideCancelled") : tr("profile:showCancelled")}
+        </button>
       </div>
 
       {isLoading ? (
@@ -295,6 +353,20 @@ export const PurchasesTab: React.FC<PurchasesTabProps> = ({ defaultCurrency }) =
           )}
         </div>
       )}
+
+      <Modal
+        isOpen={cancelTarget !== null}
+        onClose={() => setCancelTarget(null)}
+        title={tr("profile:cancelINVOICE")}
+        subtitle={cancelTarget ? tr("common:invoice", { arg0: paymentTitle(cancelTarget), arg1: cancelTarget.id }) : undefined}
+        maxWidth={400}
+      >
+        <p className={styles.cancelText}>{tr("profile:thisInvoiceWillNoLongerAcceptPaymentsIf")}</p>
+        <div className={styles.cancelActions}>
+          <Button variant="ghost" onClick={() => setCancelTarget(null)}>{tr("profile:no")}</Button>
+          <Button variant="danger" loading={cancelling} onClick={confirmCancel}>{tr("profile:cancelInvoice")}</Button>
+        </div>
+      </Modal>
     </section>
   );
 };

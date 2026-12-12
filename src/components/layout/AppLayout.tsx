@@ -1,11 +1,13 @@
 import { useTranslation } from "react-i18next"
-import React, { createContext, useContext, useState } from "react"
-import { Outlet, useLocation } from "react-router-dom"
+import React, { createContext, useCallback, useContext, useState } from "react"
+import { Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { Header } from "./Header/Header"
 import { TopUpModal } from "@/components/modals/TopUpModal"
 import { PromoModal } from "@/components/modals/PromoModal"
 import { VerifyEmailModal } from "@/components/modals/VerifyEmailModal"
+import { PaymentModal, paymentLink } from "@/components/modals/PaymentModal"
+import type { PaymentInvoice } from "@/api/types"
 import { PageTransition } from "@/components/motion/PageTransition"
 import { useAuth } from "@/hooks/use-auth"
 import { useBranding } from "@/hooks/use-branding"
@@ -17,11 +19,16 @@ import styles from "./AppLayout.module.scss"
 interface ClientLayoutContextType {
   openTopUp: () => void
   openPromo: () => void
+  // 打开支付窗口：待支付时有二维码就显示二维码，否则在新标签页打开支付页面；
+  // 其他状态只显示状态说明。title 是买的东西，调用方不知道时省略。
+  // 返回 false 表示这笔待支付的单既没有二维码也没有可用的支付链接。
+  showPayment: (payment: PaymentInvoice, title?: string) => boolean
 }
 
 const ClientLayoutContext = createContext<ClientLayoutContextType>({
   openTopUp: () => {},
   openPromo: () => {},
+  showPayment: () => false,
 })
 
 export const useClientLayout = () => useContext(ClientLayoutContext)
@@ -51,10 +58,45 @@ export const AppLayout: React.FC = () => {
     setVerifyPrompt(false)
   }
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     refreshUser()
     void qc.invalidateQueries({ queryKey: ["user-services"] })
     void qc.invalidateQueries({ queryKey: ["user-purchases"] })
+  }, [refreshUser, qc])
+
+  const [payment, setPayment] = useState<{
+    invoice: PaymentInvoice
+    title?: string
+    blocked: boolean
+  } | null>(null)
+  const closePayment = useCallback(() => setPayment(null), [])
+  const navigate = useNavigate()
+
+  const reorder = useCallback(
+    (invoice: PaymentInvoice) => {
+      if (invoice.target === "balance") setTopUpOpen(true)
+      else if (invoice.target === "service" || !invoice.user_svc_id) navigate("/catalog")
+      else navigate(`/profile/services/${invoice.user_svc_id}`)
+    },
+    [navigate]
+  )
+
+  const showPayment = (invoice: PaymentInvoice, title?: string): boolean => {
+    if (invoice.status !== "pending") {
+      setPayment({ invoice, title, blocked: false })
+      return true
+    }
+    const url = paymentLink(invoice)
+    if (!invoice.payment_qr && !url) return false
+    let blocked = false
+    if (!invoice.payment_qr && url) {
+      // 在点击后的同一次操作里打开；被浏览器拦截时窗口里给出手动打开的按钮。
+      const tab = window.open(url, "_blank")
+      if (tab) tab.opener = null
+      else blocked = true
+    }
+    setPayment({ invoice, title, blocked })
+    return true
   }
 
   return (
@@ -62,6 +104,7 @@ export const AppLayout: React.FC = () => {
       value={{
         openTopUp: () => setTopUpOpen(true),
         openPromo: () => setPromoOpen(true),
+        showPayment,
       }}
     >
       <div className={styles.layout}>
@@ -166,10 +209,21 @@ export const AppLayout: React.FC = () => {
           />
         )}
 
+        <PaymentModal
+          key={payment?.invoice.id}
+          payment={payment?.invoice ?? null}
+          title={payment?.title}
+          popupBlocked={payment?.blocked ?? false}
+          onClose={closePayment}
+          onUpdated={handleRefresh}
+          onReorder={reorder}
+        />
+
         <TopUpModal
           isOpen={topUpOpen}
           onClose={() => setTopUpOpen(false)}
           onSuccess={handleRefresh}
+          onPayment={showPayment}
         />
 
         <PromoModal

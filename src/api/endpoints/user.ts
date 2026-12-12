@@ -113,7 +113,7 @@ export const getServices = (
 }
 
 export const getInvoices = (
-  paramsOrLimit: number | { limit?: number; offset?: number } = 50
+  paramsOrLimit: number | { limit?: number; offset?: number; hide_cancelled?: boolean } = 50
 ) => {
   const params =
     typeof paramsOrLimit === "number" ? { limit: paramsOrLimit } : paramsOrLimit

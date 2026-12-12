@@ -106,7 +106,7 @@ export const ProductDetailPage: React.FC = () => {
   const qc = useQueryClient();
   const { user, isAuthenticated, refreshUser } = useAuth();
   const { branding } = useBranding();
-  const { openTopUp } = useClientLayout();
+  const { openTopUp, showPayment } = useClientLayout();
 
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [sliderOffset, setSliderOffset] = useState(0);
@@ -455,13 +455,7 @@ export const ProductDetailPage: React.FC = () => {
         });
 
         setCheckoutOpen(false);
-        const redirectUrl = payment.payment_url || payment.pay_url;
-        if (redirectUrl && /^https?:\/\//i.test(redirectUrl)) {
-          toast.success(tr("common:openingThePaymentPage"));
-          window.location.href = redirectUrl;
-        } else if (redirectUrl) {
-          toast.error(tr("common:invalidPaymentLink"));
-        } else {
+        if (!showPayment(payment, service.name)) {
           toast.success(tr("catalog:billCreatedCheckTheStatusInYourAccount"));
           navigate("/profile");
         }
