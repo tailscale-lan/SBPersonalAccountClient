@@ -69,6 +69,7 @@ export interface UserService {
   delivered_at?: string | null
   auto_renew?: boolean
   allow_early_renew?: boolean
+  allow_freeze?: boolean
   allow_auto_renew?: boolean
   allow_renew_config_change?: boolean
   allow_instant_upgrade?: boolean
