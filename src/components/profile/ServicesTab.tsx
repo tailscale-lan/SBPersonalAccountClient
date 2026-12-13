@@ -134,7 +134,7 @@ function extractSecretValue(
 }
 
 function extractInstruction(svc: UserService): string | null {
-  if (svc.instruction_md) return svc.instruction_md;
+  if (svc.instructions_md) return svc.instructions_md;
   if (svc.public_data && typeof svc.public_data.instruction_md === "string") {
     return svc.public_data.instruction_md;
   }
