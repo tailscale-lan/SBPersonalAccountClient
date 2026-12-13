@@ -792,9 +792,13 @@ export const ServicesTab: React.FC = () => {
     const title = resolveServiceTitle(svc);
     const canRenew =
       !isKeyDelivery && svc.status === "active" && Boolean(svc.expires_at);
-    const canFreeze = !isKeyDelivery && svc.status === "active";
-    const canUnfreeze = !isKeyDelivery && svc.status === "frozen";
     const catSettings = (catalogSvc?.settings as Record<string, unknown> | undefined) || {};
+    const canFreeze =
+      !isKeyDelivery &&
+      svc.status === "active" &&
+      Boolean(svc.allow_freeze ?? catSettings.allow_freeze);
+    // 已冻结的服务始终可以解冻，即使之后关掉了冻结。
+    const canUnfreeze = !isKeyDelivery && svc.status === "frozen";
     const allowEarlyRenew = Boolean(
       svc.allow_early_renew ?? catSettings.allow_early_renew
     );
