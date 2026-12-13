@@ -80,8 +80,6 @@ import {
   RefreshCw,
   Snowflake,
   Play,
-  ChevronDown,
-  Settings2,
   Terminal,
   Puzzle,
   Route,
@@ -90,6 +88,7 @@ import {
 } from "lucide-react";
 import { localizeNode } from "@unvislate/sbui-sdk/components/locale";
 import styles from "./ServicesTab.module.scss";
+import { ManageDropdown } from "./ManageDropdown";
 
 /** 服务的自定义动作，名称和确认提示按界面语言取 i18n 译文。 */
 function serviceActions(svc: UserService): CustomServiceAction[] {
@@ -923,22 +922,12 @@ export const ServicesTab: React.FC = () => {
             )}
 
             {canManage && (
-              <div className={styles.manageDropdown}>
-                <button
-                  type="button"
-                  className={styles.actionPillBtn}
-                  disabled={Boolean(runningAction) || orderBusy}
-                  onClick={() =>
-                    setOpenManageSvcId((prev) => (prev === svc.id ? null : svc.id))
-                  }
-                >
-                  <Settings2 size={14} />
-                  <span>{tr("profile:serviceManagement")}</span>
-                  <ChevronDown size={14} />
-                </button>
-
-                {openManageSvcId === svc.id && (
-                  <div className={styles.manageMenu}>
+              <ManageDropdown
+                label={tr("profile:serviceManagement")}
+                open={openManageSvcId === svc.id}
+                disabled={Boolean(runningAction) || orderBusy}
+                onOpenChange={(next) => setOpenManageSvcId(next ? svc.id : null)}
+              >
                     {canFreeze && (
                       <button
                         type="button"
@@ -1003,9 +992,7 @@ export const ServicesTab: React.FC = () => {
                         <span>{ca.label}</span>
                       </button>
                     ))}
-                  </div>
-                )}
-              </div>
+              </ManageDropdown>
             )}
 
             {hasBillingControls && (
