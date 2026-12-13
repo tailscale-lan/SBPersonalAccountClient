@@ -83,7 +83,8 @@ export interface UserService {
   custom_actions?: CustomServiceAction[]
   error?: string | null
   secret_key?: string
-  instruction_md?: string | null
+  /** 后台给服务写的使用说明（服务设置 instructions_md）。 */
+  instructions_md?: string | null
   config?: Record<string, unknown>
   credentials?: {
     login?: string
@@ -93,17 +94,6 @@ export interface UserService {
     config_url?: string
     details?: string
   }
-}
-
-export interface UserDigitalKey {
-  id: number
-  service_id: number
-  service_name: string
-  token: string
-  key_value: string
-  status: "issued" | "revoked" | "expired"
-  created_at: string
-  instruction_md?: string | null
 }
 
 export interface PaymentInvoice {
