@@ -105,13 +105,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     staleTime: 60_000,
   });
 
-  const rawReturnUrl = searchParams.get("from") || "/profile";
+  const rawReturnUrl = searchParams.get("from") || "/profile/services";
   const returnUrl =
     rawReturnUrl.startsWith("/") && !rawReturnUrl.startsWith("//")
       ? rawReturnUrl
-      : "/profile";
+      : "/profile/services";
+  // 只有从订单页跳来登录时才提示「登录后查看订单」，默认落地页不算。
   const isOrderRedirect =
-    returnUrl.includes("/profile/services") || returnUrl.includes("/profile/order");
+    searchParams.has("from") &&
+    (returnUrl.includes("/profile/services") || returnUrl.includes("/profile/order"));
 
   const handleModeChange = (nextId: string) => {
     const nextMode = nextId as "login" | "register";
@@ -213,7 +215,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
         }
         await confirmOAuth2fa(oauth2faToken, oauth2faCode.trim());
         toast.success(tr("auth:signedIn"));
-        window.location.assign("/profile");
+        window.location.assign("/profile/services");
         return;
       }
 
@@ -229,7 +231,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           pluginForm.pluginFields
         );
         toast.success(tr("auth:signedUp"));
-        navigate("/profile", { replace: true });
+        navigate("/profile/services", { replace: true });
       }
     } catch (err) {
       // 插件字段（如人机验证答案）只能用一次，失败后重新生成。
