@@ -1,7 +1,7 @@
 import { translate } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import React, { useState, useEffect, useRef } from "react"
-import { NavLink, Link } from "react-router-dom"
+import { NavLink, Link, useLocation } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
 import { useAuth } from "@/hooks/use-auth"
 import { useBranding } from "@/hooks/use-branding"
@@ -31,9 +31,19 @@ export interface HeaderProps {
   onOpenPromo: () => void
 }
 
-const NAV_LINKS = [
+interface NavItem {
+  to: string
+  /** 路径以它开头时也算当前入口 */
+  section?: string
+  label: string
+  icon: React.ReactNode
+  authOnly?: boolean
+}
+
+const NAV_LINKS: NavItem[] = [
   { to: "/catalog", get label() { return translate("common:catalog") }, icon: <ShoppingBag size={16} /> },
-  { to: "/profile", get label() { return translate("layout:profile") }, icon: <User size={16} />, authOnly: true },
+  // 个人中心默认打开「我的服务」，其它标签页也算在这个入口下。
+  { to: "/profile/services", section: "/profile", get label() { return translate("layout:profile") }, icon: <User size={16} />, authOnly: true },
 ]
 
 export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
@@ -79,6 +89,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
   }
 
   const visibleLinks = NAV_LINKS.filter((l) => !l.authOnly || isAuthenticated)
+  const { pathname } = useLocation()
+  const inSection = (link: NavItem) => Boolean(link.section && pathname.startsWith(link.section))
 
   return (
     <>
@@ -98,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                 key={link.to}
                 to={link.to}
                 className={({ isActive }) =>
-                  clsx(styles.navLink, isActive && styles.navLinkActive)
+                  clsx(styles.navLink, (isActive || inSection(link)) && styles.navLinkActive)
                 }
               >
                 {link.icon}
@@ -301,7 +313,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                   <NavLink
                     to={link.to}
                     className={({ isActive }) =>
-                      clsx(styles.mobileNavLink, isActive && styles.mobileNavLinkActive)
+                      clsx(styles.mobileNavLink, (isActive || inSection(link)) && styles.mobileNavLinkActive)
                     }
                     onClick={() => setMenuOpen(false)}
                   >

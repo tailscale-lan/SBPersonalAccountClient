@@ -105,11 +105,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     staleTime: 60_000,
   });
 
-  const rawReturnUrl = searchParams.get("from") || "/profile";
+  const rawReturnUrl = searchParams.get("from") || "/profile/services";
   const returnUrl =
     rawReturnUrl.startsWith("/") && !rawReturnUrl.startsWith("//")
       ? rawReturnUrl
-      : "/profile";
+      : "/profile/services";
   const isOrderRedirect = returnUrl.includes("/profile/services");
 
   const handleModeChange = (nextId: string) => {
@@ -212,7 +212,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
         }
         await confirmOAuth2fa(oauth2faToken, oauth2faCode.trim());
         toast.success(tr("auth:signedIn"));
-        window.location.assign("/profile");
+        window.location.assign("/profile/services");
         return;
       }
 
@@ -228,7 +228,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           pluginForm.pluginFields
         );
         toast.success(tr("auth:signedUp"));
-        navigate("/profile", { replace: true });
+        navigate("/profile/services", { replace: true });
       }
     } catch (err) {
       // 插件字段（如人机验证答案）只能用一次，失败后重新生成。

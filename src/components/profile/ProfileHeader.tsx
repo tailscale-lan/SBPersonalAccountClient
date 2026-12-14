@@ -30,7 +30,6 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 }) => {
   const { t: tr } = useTranslation()
   const tabs = [
-    { id: "profile", label: tr("common:myProfile"), icon: <User size={15} /> },
     {
       id: "services",
       label: tr("profile:servicesAndKeys"),
@@ -49,6 +48,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       icon: <Users size={15} />,
       badge: referralsCount && referralsCount > 0 ? referralsCount : undefined,
     },
+    { id: "profile", label: tr("common:myProfile"), icon: <User size={15} /> },
   ];
 
   return (

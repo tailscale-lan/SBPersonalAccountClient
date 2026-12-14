@@ -6,7 +6,7 @@ export const GuestRoute: React.FC<{ children: React.ReactNode }> = ({ children }
   const { user, isLoading } = useAuth()
 
   if (!isLoading && user) {
-    return <Navigate to="/profile" replace />
+    return <Navigate to="/profile/services" replace />
   }
 
   return <>{children}</>
