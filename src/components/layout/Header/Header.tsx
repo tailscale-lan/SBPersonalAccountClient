@@ -312,24 +312,22 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTopUp, onOpenPromo }) => {
                 <div className={styles.avatarWrap} ref={dropdownRef}>
                   <button
                     type="button"
-                    className={styles.avatarBtn}
+                    className={clsx(styles.avatarBtn, styles.avatarBtnIcon)}
                     onClick={() => {
                       setLangOpen(false)
                       setDropdownOpen((v) => !v)
                     }}
                     aria-label={tr("layout:profileMenu")}
+                    title={userName}
                     aria-expanded={dropdownOpen}
                   >
                     <div className={styles.avatar}>
                       {user.avatar_url ? (
                         <img src={user.avatar_url} alt={userName} className={styles.avatarImg} />
                       ) : (
-                        <span className={styles.avatarInitials}>
-                          {userName.slice(0, 2).toUpperCase() || "U"}
-                        </span>
+                        <User size={16} className={styles.avatarIcon} />
                       )}
                     </div>
-                    <span className={styles.avatarLogin}>{userName}</span>
                   </button>
 
                   <AnimatePresence>
