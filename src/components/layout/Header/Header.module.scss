@@ -222,11 +222,13 @@
   object-fit: cover;
 }
 
-.avatarInitials {
-  font-size: 11px;
-  font-weight: 700;
+// 账户按钮只显示头像或图标，不显示用户名。
+.avatarBtnIcon {
+  padding: 4px;
+}
+
+.avatarIcon {
   color: var(--color-accent);
-  font-family: var(--font-display);
 }
 
 .avatarLogin {
