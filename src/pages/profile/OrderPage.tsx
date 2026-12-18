@@ -6,6 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   CheckCircle2,
   Copy,
@@ -698,7 +699,17 @@ export const OrderPage: React.FC = () => {
                           {tr("profile:openService")}
                         </Button>
                       </Link>
-                      {productInstruction && (
+                      {service.instructions_url ? (
+                        <a
+                          href={service.instructions_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button variant="secondary" size="md" icon={<BookOpen size={16} />}>
+                            {tr("profile:usageInstructions")}
+                          </Button>
+                        </a>
+                      ) : productInstruction && (
                         <span className={styles.hintText}>
                           {tr("profile:activationOnServicePage")}
                         </span>

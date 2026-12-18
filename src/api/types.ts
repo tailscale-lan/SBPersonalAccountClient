@@ -86,6 +86,8 @@ export interface UserService {
   secret_key?: string
   /** 后台给服务写的使用说明（服务设置 instructions_md）。 */
   instructions_md?: string | null
+  /** 使用说明链接（服务设置 instructions_url 换成订单数据后的地址）；有值时按钮直接打开它。 */
+  instructions_url?: string | null
   config?: Record<string, unknown>
   credentials?: {
     login?: string
