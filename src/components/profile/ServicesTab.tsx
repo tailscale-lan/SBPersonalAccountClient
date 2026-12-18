@@ -684,7 +684,7 @@ export const ServicesTab: React.FC = () => {
       allowEarlyRenew &&
       (svc.status === "active" || svc.status === "stopped" || svc.status === "frozen");
     const hasBillingControls = canRenew || showAutoRenewSwitch;
-    const hasActionsBar = Boolean(viewSchema || instruction || canManage || hasBillingControls);
+    const hasActionsBar = Boolean(viewSchema || instruction || svc.instructions_url || canManage || hasBillingControls);
 
     return (
       <div
@@ -775,7 +775,17 @@ export const ServicesTab: React.FC = () => {
               </button>
             )}
 
-            {instruction && (
+            {svc.instructions_url ? (
+              <a
+                className={styles.instrBtn}
+                href={svc.instructions_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <BookOpen size={14} />
+                <span>{tr("profile:usageInstructions")}</span>
+              </a>
+            ) : instruction && (
               <button
                 type="button"
                 className={styles.instrBtn}
@@ -1156,7 +1166,17 @@ export const ServicesTab: React.FC = () => {
               </div>
             )}
 
-            {extractInstruction(activeViewSvc) && (
+            {activeViewSvc.instructions_url ? (
+              <a
+                className={styles.instrBtn}
+                href={activeViewSvc.instructions_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <BookOpen size={14} />
+                <span>{tr("profile:usageInstructions")}</span>
+              </a>
+            ) : extractInstruction(activeViewSvc) && (
               <button
                 type="button"
                 className={styles.instrBtn}
