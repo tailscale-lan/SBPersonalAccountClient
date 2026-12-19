@@ -164,7 +164,7 @@
   "saveEmail": "Save email",
   "saveNickname": "Save nickname",
   "scanTheQRCodeInTheAuthenticatorApp": "Scan the QR code in the authenticator app",
-  "searchByProductKeyOrOrder": "Search by product, key or #order...",
+  "searchByProductKeyOrOrder": "Search by product, note, key or #order...",
   "secretKeyCopied": "Secret key copied",
   "securityDelayAfterAnEmailPasswordChangeMin": "Security delay after an email/password change: ~%{arg0} min left.",
   "selectAnImagePNGJPGWEBP": "Select an image (PNG, JPG, WEBP)",
@@ -347,5 +347,11 @@
   "untilDate": "until %{arg0}",
   "actionDoneNamed": "Action “%{arg0}” completed!",
   "actionFailedNamed": "Could not run the action “%{arg0}”",
-  "welcome": "Welcome, %{arg0}!"
+  "welcome": "Welcome, %{arg0}!",
+  "serviceNote": "Service note",
+  "serviceNotePlaceholder": "For example: parents' phones",
+  "failedToSaveTheNote": "Failed to save the note",
+  "saveNote": "Save",
+  "addNote": "Add note",
+  "editNote": "Edit note"
 }

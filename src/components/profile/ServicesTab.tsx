@@ -85,10 +85,13 @@ import {
   Route,
   MonitorSmartphone,
   ListChecks,
+  Pencil,
+  Plus,
 } from "lucide-react";
 import { localizeNode } from "@unvislate/sbui-sdk/components/locale";
 import styles from "./ServicesTab.module.scss";
 import { ManageDropdown } from "./ManageDropdown";
+import { ServiceNoteModal } from "./ServiceNoteModal";
 
 /** 服务的自定义动作，名称和确认提示按界面语言取 i18n 译文。 */
 function serviceActions(svc: UserService): CustomServiceAction[] {
@@ -386,6 +389,7 @@ export const ServicesTab: React.FC = () => {
   });
   const [runningAction, setRunningAction] = useState<string | null>(null);
   const [openManageSvcId, setOpenManageSvcId] = useState<number | null>(null);
+  const [noteSvc, setNoteSvc] = useState<UserService | null>(null);
   const [pendingCustomModal, setPendingCustomModal] = useState<{
     svc: UserService;
     actionDef: CustomServiceAction;
@@ -852,6 +856,24 @@ export const ServicesTab: React.FC = () => {
                 </>
               )}
             </div>
+            <button
+              type="button"
+              className={svc.note ? styles.serviceNote : styles.serviceNoteAdd}
+              onClick={() => setNoteSvc(svc)}
+              aria-label={svc.note ? tr("profile:editNote") : tr("profile:addNote")}
+            >
+              {svc.note ? (
+                <>
+                  <span className={styles.serviceNoteText}>{svc.note}</span>
+                  <Pencil size={12} />
+                </>
+              ) : (
+                <>
+                  <Plus size={12} />
+                  {tr("profile:addNote")}
+                </>
+              )}
+            </button>
           </div>
           <Badge variant={meta.variant} size="sm" dot={meta.variant === "success"}>
             {meta.label}
@@ -1374,6 +1396,8 @@ export const ServicesTab: React.FC = () => {
           />
         );
       })()}
+
+      <ServiceNoteModal service={noteSvc} onClose={() => setNoteSvc(null)} />
 
       {/* Custom Action Confirmation & Step-Up Verification Modal */}
       <Modal

@@ -164,7 +164,7 @@
   "saveEmail": "保存邮箱",
   "saveNickname": "保存昵称",
   "scanTheQRCodeInTheAuthenticatorApp": "用验证器应用扫描二维码",
-  "searchByProductKeyOrOrder": "按商品、密钥或订单号搜索...",
+  "searchByProductKeyOrOrder": "按商品、备注、密钥或订单号搜索...",
   "secretKeyCopied": "密钥已复制",
   "securityDelayAfterAnEmailPasswordChangeMin": "修改邮箱/密码后的安全等待期：还剩约 %{arg0} 分钟。",
   "selectAnImagePNGJPGWEBP": "请选择图片（PNG、JPG、WEBP）",
@@ -347,5 +347,11 @@
   "untilDate": "至 %{arg0}",
   "actionDoneNamed": "操作“%{arg0}”已完成！",
   "actionFailedNamed": "操作“%{arg0}”失败",
-  "welcome": "欢迎，%{arg0}！"
+  "welcome": "欢迎，%{arg0}！",
+  "serviceNote": "服务备注",
+  "serviceNotePlaceholder": "例如：爸妈的手机",
+  "failedToSaveTheNote": "备注保存失败",
+  "saveNote": "保存",
+  "addNote": "添加备注",
+  "editNote": "编辑备注"
 }

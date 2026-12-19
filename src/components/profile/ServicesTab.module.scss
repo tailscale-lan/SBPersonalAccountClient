@@ -492,3 +492,47 @@
 .switchLabel {
   white-space: nowrap;
 }
+
+.serviceNote,
+.serviceNoteAdd {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.serviceNote {
+  color: var(--color-text);
+
+  svg {
+    flex: none;
+    color: var(--color-text-muted);
+  }
+
+  &:hover svg {
+    color: var(--color-accent);
+  }
+}
+
+.serviceNoteText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.serviceNoteAdd {
+  font-size: 12px;
+  color: var(--color-text-muted);
+
+  &:hover {
+    color: var(--color-accent);
+  }
+}

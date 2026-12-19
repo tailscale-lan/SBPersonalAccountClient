@@ -74,6 +74,8 @@ export interface UserService {
   allow_renew_config_change?: boolean
   allow_instant_upgrade?: boolean
   auto_renew_last_error?: string | null
+  /** 用户自己写的备注，用来区分同一套餐的多份购买。 */
+  note?: string | null
   pending_order_config?: Record<string, unknown> | null
   pending_apply_at?: string | null
   cost?: number

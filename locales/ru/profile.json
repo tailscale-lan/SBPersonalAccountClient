@@ -164,7 +164,7 @@
   "saveEmail": "Сохранить почту",
   "saveNickname": "Сохранить никнейм",
   "scanTheQRCodeInTheAuthenticatorApp": "Отсканируйте QR-код в приложении-аутентификаторе",
-  "searchByProductKeyOrOrder": "Поиск по товару, ключу или #заказу...",
+  "searchByProductKeyOrOrder": "Поиск по товару, заметке, ключу или #заказу...",
   "secretKeyCopied": "Секретный ключ скопирован",
   "securityDelayAfterAnEmailPasswordChangeMin": "Задержка безопасности после смены почты/пароля: осталось ~%{arg0} мин.",
   "selectAnImagePNGJPGWEBP": "Выберите изображение (PNG, JPG, WEBP)",
@@ -347,5 +347,11 @@
   "untilDate": "до %{arg0}",
   "actionDoneNamed": "Действие «%{arg0}» выполнено!",
   "actionFailedNamed": "Не удалось выполнить действие «%{arg0}»",
-  "welcome": "Добро пожаловать, %{arg0}!"
+  "welcome": "Добро пожаловать, %{arg0}!",
+  "serviceNote": "Заметка к услуге",
+  "serviceNotePlaceholder": "Например: телефоны родителей",
+  "failedToSaveTheNote": "Не удалось сохранить заметку",
+  "saveNote": "Сохранить",
+  "addNote": "Добавить заметку",
+  "editNote": "Изменить заметку"
 }
